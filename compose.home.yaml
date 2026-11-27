@@ -1,0 +1,18 @@
+services:
+  corevo:
+    environment:
+      COREVO_DIRIGERA_FILE: /run/secrets/dirigera.json
+      COREVO_HOME_TV_READ_KEY_FILE: /run/secrets/home-tv-read-key
+    volumes:
+      - type: bind
+        source: ${COREVO_HOME_SECRET_DIR:?Set the existing private Home secret directory}/dirigera.json
+        target: /run/secrets/dirigera.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${COREVO_HOME_SECRET_DIR:?Set the existing private Home secret directory}/home-tv-read-key
+        target: /run/secrets/home-tv-read-key
+        read_only: true
+        bind:
+          create_host_path: false

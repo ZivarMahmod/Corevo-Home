@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>Corevo Home</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="ambient"></div>
+
+<header id="topbar">
+  <div class="brand">
+    <img src="corevo-symbol.svg" alt="">
+    <div class="wordmark"><b>Corevo</b><span> Home</span></div>
+  </div>
+  <nav class="tabs" aria-label="Huvudnavigation">
+    <button class="tab focusable active" data-tab="home" data-icon="home" aria-current="page">Hem</button>
+    <button class="tab focusable" data-tab="apps" data-icon="store">Appar</button>
+    <button class="tab focusable" id="searchButton" data-icon="search">Sök</button>
+  </nav>
+  <div class="spacer"></div>
+  <div class="top-status"><span id="connection" class="offline">Styrning offline</span><span id="resourceIndicator" hidden>Resurser · okänt</span></div>
+  <button type="button" class="weather focusable" id="weather" aria-label="Väderprognos" title="Väderprognos" hidden>
+    <span class="wx-ico" id="wxIco"></span>
+    <span class="wx-temp" id="wxTemp"></span>
+    <span class="wx-meta"><b id="wxCity"></b><span id="wxRange"></span></span>
+  </button>
+  <button class="chip chip-labelled focusable" id="switcherButton" data-icon="tasks"><span>Öppna appar</span></button>
+  <button class="chip chip-labelled focusable" id="setupButton"><span>Kom igång</span></button>
+  <button class="chip chip-labelled focusable" id="settingsButton" data-icon="settings"><span>Inställningar</span></button>
+  <div class="clock"><span id="time">--:--</span><span id="date"></span></div>
+</header>
+
+<main id="home" class="page active" aria-label="Hem">
+ <div class="scroller" id="homeScroll">
+  <section id="signageZones" class="signage-zones" aria-label="Signage" hidden></section>
+  <div class="home-welcome"><div><p class="home-eyebrow">DIN PLATS I VARDAGEN</p><h1>Välkommen hem<span>.</span></h1></div><p class="home-welcome-note">Dina favoriter. Din vardag.<br><span id="daylightStatus">Följer solen.</span></p></div>
+  <div class="home-overview" id="homeOverview">
+  <section class="kvarteret-stage" id="kvarteretStage" aria-labelledby="kvarteretTitle">
+    <canvas id="kvarteretCanvas" aria-label="Fiktivt exempelområde utan verklig adress" role="img"></canvas>
+    <div class="kvarteret-heading"><p class="home-eyebrow" id="kvarteretAreaLabel">FIKTIVT EXEMPEL · INGEN VERKLIG ADRESS</p><h2 id="kvarteretTitle">Ditt valbara område.</h2><p id="kvarteretCaption">Lugnt, varmt och nära.</p></div>
+    <p id="kvarteretError" class="kvarteret-error" role="status" hidden></p>
+    <div class="kvarteret-status"><span id="kvarteretMode">Stilla miljö</span><small id="busGpsStatus" role="status">Valfri GPS · inte konfigurerad</small></div>
+    <div class="kvarteret-footer" role="group" aria-label="Kartans visning">
+      <button id="kvarteretView2d" class="focusable overview-action" type="button" aria-pressed="false">2D uppifrån</button>
+      <button id="kvarteretView3d" class="focusable overview-action" type="button" aria-pressed="true">3D</button>
+      <button id="kvarteretExpand" class="focusable overview-action" type="button" aria-expanded="false" aria-controls="kvarteretStage">Helskärm</button>
+      <button id="kvarteretSettings" class="focusable overview-action" type="button">Anpassa kvarteret</button>
+    </div>
+  </section>
+  <section class="overview home-departures" aria-labelledby="homeDeparturesTitle">
+    <div class="overview-head">
+      <div class="zone-heading"><span class="zone-icon" data-zone-icon="source" aria-hidden="true"></span>
+        <h2 id="homeDeparturesTitle">Avgångar</h2>
+      </div>
+      <button id="homeDepartureDetails" class="focusable overview-action" type="button">Visa tidtabell</button>
+    </div>
+    <div id="homeDeparturesBoard"></div>
+  </section>
+  </div>
+  <section class="shelf home-favorites">
+    <h2>Favoriter <span id="inventoryStatus" role="status" hidden></span></h2>
+    <p id="emptyApps" class="empty-apps" hidden>Inga appar är tillgängliga än.</p>
+    <div class="tiles" id="appsRow"></div>
+  </section>
+
+  <section class="shelf">
+    <h2>Källor och TV</h2>
+    <div class="tiles small" id="tvRow"></div>
+  </section>
+
+  <section class="shelf">
+    <h2>Snabbkontroller</h2>
+    <div class="tiles small" id="ctrlRow"></div>
+  </section>
+
+
+ </div>
+</main>
+
+<main id="apps" class="page" aria-label="Appbibliotek">
+ <div class="scroller">
+  <div class="apps-heading">
+    <h2 class="page-title">Installerade appar</h2>
+    <div id="appTools" class="app-tools">
+      <div class="app-filters" role="group" aria-label="Visa appar">
+        <button class="focusable overview-action" data-app-filter="all" aria-pressed="true">Alla</button>
+        <button class="focusable overview-action" data-app-filter="favorites" aria-pressed="false">Favoriter</button>
+        <button class="focusable overview-action" data-app-filter="recent" aria-pressed="false">Senast</button>
+      </div>
+      <div class="app-actions" role="group" aria-label="Verktyg för appbiblioteket">
+        <button id="appSort" class="focusable overview-action" aria-haspopup="dialog">Sortera</button>
+        <button id="appUpdates" class="focusable overview-action" aria-haspopup="dialog">Uppdateringar</button>
+        <button id="appOptions" class="focusable overview-action" aria-haspopup="dialog">Hantera appar</button>
+      </div>
+    </div>
+  </div>
+  <div class="library-layout">
+    <div class="library-results">
+      <p id="appsFilterEmpty" class="m-text" role="status" hidden></p>
+      <div class="grid" id="appsGrid"></div>
+    </div>
+    <aside id="appFeature" class="app-feature" aria-labelledby="appFeatureName" hidden>
+      <div id="appFeatureArt" class="feature-art" aria-hidden="true"></div>
+      <div class="feature-details">
+        <h3 id="appFeatureName"></h3>
+        <p id="appFeatureMeta"></p>
+        <button id="appFeatureOptions" class="focusable overview-action" aria-haspopup="dialog">Appalternativ</button>
+      </div>
+    </aside>
+  </div>
+ </div>
+</main>
+
+<div id="modal"></div>
+<div id="moveHelp" role="status" hidden></div>
+
+<div id="ambient-mode">
+  <img class="photo" id="photoA" alt="">
+  <img class="photo" id="photoB" alt="">
+  <div class="am-shade"></div>
+  <div class="am-clock"><b id="amTime"></b><span id="amDate"></span></div>
+  <span id="amWeather" class="am-weather" hidden></span>
+  <section id="amSales" class="am-sales" hidden></section>
+  <img class="am-mark" src="corevo-symbol.svg" alt="">
+  <p class="ambient-exit">Tryck på en navigeringsknapp för att återgå</p>
+</div>
+
+<audio id="radioAudio" preload="none"></audio>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="qrcode.js"></script>
+<script src="garage-config.js"></script><script src="preview-apps.js"></script>
+<script src="monitor-adapter.js"></script>
+
+<script src="quick-home.js"></script>
+<script src="daylight.js"></script>
+<script src="naromrade-data.js"></script><script src="naromrade-engine.js"></script><script src="transit.js"></script><script src="bus-gps.js"></script><script src="kvarteret.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+.git
+node_modules
+.venv
+.corevo
+.artifacts
+dist
+.env*
+**/garage-config.js
+**/garage.env
+**/*.p12
+**/*.pfx
+**/*.key
+**/*.pem
+**/__pycache__

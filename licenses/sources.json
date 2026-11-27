@@ -1,0 +1,65 @@
+{
+  "checkedOn": "2026-11-27",
+  "files": [
+    {
+      "file": "Vetro-MIT.txt",
+      "sha256": "5400f18eca55014f9a2720dc1ef5af7cab8c8e5b59041689e676e0971889a89e",
+      "source": "Vetro-kallkod/LICENSE; https://github.com/andrearicci93/vetro/blob/42bceac690aed4c3ac42cfd2c85f20054fc8c81b/LICENSE"
+    },
+    {
+      "file": "Corevo-R5-MIT.txt",
+      "sha256": "adb018cd5d1806fdb731c238e5c33eb815904e1d79edb37659cd62a454b20efa",
+      "source": "LICENSE-R5-MIT.txt"
+    },
+    {
+      "file": "Phosphor-MIT.txt",
+      "sha256": "ddbe6082ec3cf979db47e5af549d2849c5d6182b3e005ef91ce1dbb9eb122f11",
+      "source": "Vetro-kallkod/dock/tools/glyphs/LICENSE-phosphor.txt; https://phosphoricons.com"
+    },
+    {
+      "file": "Outfit-OFL-1.1.txt",
+      "sha256": "c676351bf8576b9aba743cd5eaa8c0e7ee0d51f805d720447b4df4ddb6a2e416",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/outfit/OFL.txt"
+    },
+    {
+      "file": "SunCalc-BSD-2-Clause.txt",
+      "sha256": "9010b843aad8e450890fc18dae2dfec00e68c10da775515801c42878afbb0da1",
+      "source": "Corevo-Home-R2/source/home/launcher/SunCalc-LICENSE.txt; https://github.com/mourner/suncalc/blob/f6fe07c430af198f7c42788f01989a22a1269b08/LICENSE"
+    },
+    {
+      "file": "hls.js-NOTICE.txt",
+      "sha256": "ca8773cf798c7ed997d4dd7c8e23c348699f8d5b7462636694cc14de6cda12db",
+      "source": "web/vendor/hls.js-LICENSE.txt; https://github.com/video-dev/hls.js/blob/v1.6.15/LICENSE"
+    },
+    {
+      "file": "qrcode-generator-MIT.txt",
+      "sha256": "3a850fa5f08101db6f40676c2786e10bd2cd5fff7b12ffdf1e0c434d4e49d90c",
+      "source": "https://raw.githubusercontent.com/kazuhikoarase/qrcode-generator/master/LICENSE"
+    },
+    {
+      "file": "pako-MIT.txt",
+      "sha256": "a04665b3b2de56c66730c1f720f528175739e4104f79073614aa611da1e85539",
+      "source": "https://raw.githubusercontent.com/nodeca/pako/2.1.0/LICENSE"
+    },
+    {
+      "file": "pako-Zlib.txt",
+      "sha256": "976b1cf2dcf7d71ad4dd7799d30da84d19323983500e4bb123d0d5414db876b3",
+      "source": "https://raw.githubusercontent.com/nodeca/pako/2.1.0/lib/zlib/inflate.js (retained license header)"
+    },
+    {
+      "file": "Apache-2.0.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "source": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+    },
+    {
+      "file": "ODbL-1.0.txt",
+      "sha256": "607680718977f6f6c9607972afd98f208573f19251315ed1362a8589b51beaf5",
+      "source": "https://opendatacommons.org/licenses/odbl/odbl-10.txt"
+    },
+    {
+      "file": "OSM-NOTICE.md",
+      "sha256": "868e83f183b9aaae2f2a0885019aa1a872bfb8b2aaf09759a30bf3fa11990fc1",
+      "source": "OpenStreetMap attribution and Corevo public map-source description"
+    }
+  ]
+}

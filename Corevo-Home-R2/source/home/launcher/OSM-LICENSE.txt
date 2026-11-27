@@ -1,0 +1,10 @@
+Corevo Home example area
+
+The included default example is entirely fictional artwork. It contains no
+actual neighborhood, address, GPS registration, OSM snapshot or map tiles.
+Its model and renderer are distributed with the Home program under LICENSE.
+
+You may import a local custom map using the documented schema in map-source/.
+If you choose OpenStreetMap data for your own model, retain the source's
+attribution and ODbL terms. See licenses/OSM-NOTICE.md and ODbL-1.0.txt.
+Those optional database terms do not relicense the Home program.

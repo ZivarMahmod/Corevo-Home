@@ -1,0 +1,13 @@
+services:
+  corevo:
+    environment:
+      COREVO_COMMUNITY_CONFIG: /run/corevo-community/config.json
+      COREVO_COMMUNITY_TV_ACCESS: ${COREVO_COMMUNITY_TV_ACCESS:-0}
+      COREVO_COMMUNITY_TV_ORIGIN: ${COREVO_COMMUNITY_TV_ORIGIN:-}
+    volumes:
+      - type: bind
+        source: ${COREVO_COMMUNITY_RUNTIME_DIR:?Set the approved community runtime directory}
+        target: /run/corevo-community
+        read_only: true
+        bind:
+          create_host_path: false

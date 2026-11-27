@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c1117" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Corevo TV · Remote</title>
+    <link rel="icon" href="/assets/icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/vendor/hls.min.js" defer></script>
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <svg class="svg-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <symbol id="i-tv" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="13" rx="3" />
+          <path d="M8 21h8m-4-4v4" />
+        </symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="7" rx="2" />
+          <rect x="14" y="3" width="7" height="7" rx="2" />
+          <rect x="3" y="14" width="7" height="7" rx="2" />
+          <rect x="14" y="14" width="7" height="7" rx="2" />
+        </symbol>
+        <symbol id="i-sliders" viewBox="0 0 24 24">
+          <path d="M4 6h9m4 0h3M4 12h3m4 0h9M4 18h9m4 0h3" />
+          <circle cx="15" cy="6" r="2" />
+          <circle cx="9" cy="12" r="2" />
+          <circle cx="15" cy="18" r="2" />
+        </symbol>
+        <symbol id="i-home" viewBox="0 0 24 24">
+          <path d="m3 10 9-7 9 7v10H3Z" />
+          <path d="M9 20v-7h6v7" />
+        </symbol>
+        <symbol id="i-back" viewBox="0 0 24 24">
+          <path d="m9 5-7 7 7 7M2 12h13a6 6 0 0 1 6 6" />
+        </symbol>
+        <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7" /></symbol>
+        <symbol id="i-expand" viewBox="0 0 24 24">
+          <path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6" />
+        </symbol>
+        <symbol id="i-star" viewBox="0 0 24 24">
+          <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z" />
+        </symbol>
+        <symbol id="i-user" viewBox="0 0 24 24">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21v-2a8 8 0 0 1 16 0v2" />
+        </symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 14 8-14 8Z" /></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" /></symbol>
+        <symbol id="i-volume" viewBox="0 0 24 24">
+          <path d="M11 4 5 9H2v6h3l6 5Zm4 4a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+        </symbol>
+        <symbol id="i-mute" viewBox="0 0 24 24">
+          <path d="M11 4 5 9H2v6h3l6 5Zm5 5 6 6m0-6-6 6" />
+        </symbol>
+        <symbol id="i-touch" viewBox="0 0 24 24">
+          <path d="M9 13V5a2 2 0 0 1 4 0v6l2-2 5 3v6l-3 4H9l-6-8a2 2 0 0 1 3-2l3 3" />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" /></symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24">
+          <path d="M20 7a9 9 0 1 0 1 8M20 3v5h-5" />
+        </symbol>
+        <symbol id="i-key" viewBox="0 0 24 24">
+          <circle cx="8" cy="8" r="5" />
+          <path d="m12 12 9 9m-4-4 3-3m-6 0 3-3" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <div id="boot" class="boot" role="status">
+      <span class="brand-mark">c</span>
+      <p>Öppnar Corevo TV…</p>
+    </div>
+
+    <main id="auth" class="auth-shell" hidden>
+      <section class="auth-story" aria-label="Välkommen till Corevo TV">
+        <div class="wordmark">
+          <span class="brand-mark">c</span>corevo<span class="wordmark-product">TV</span>
+        </div>
+        <span class="eyebrow">HEMMA. TILLSAMMANS.</span>
+        <h1>Din TV.<br />Ditt sätt.</h1>
+        <p>En fjärrkontroll för hela hemmet.<br />Egna favoriter för var och en.</p>
+        <div class="auth-chips">
+          <span>Touch & knappar</span><span>Personlig vy</span><span>Gemensam TV</span>
+        </div>
+      </section>
+      <section class="auth-card" aria-labelledby="auth-title">
+        <div id="auth-environment" class="environment" hidden></div>
+        <h2 id="auth-title">Välkommen hem</h2>
+        <p id="auth-description" class="muted">Logga in på hemmets Corevo TV.</p>
+        <form id="auth-form">
+          <label id="bootstrap-field" hidden
+            >Installationsnyckel<input name="bootstrapToken" type="password" autocomplete="off"
+          /></label>
+          <label id="invite-field" hidden
+            >Inbjudningskod<input
+              name="token"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+          /></label>
+          <label id="display-name-field" hidden
+            >Ditt namn<input name="displayName" autocomplete="name" maxlength="80"
+          /></label>
+          <label
+            >Användarnamn<input
+              name="username"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+              maxlength="40"
+          /></label>
+          <label
+            >Lösenord<input
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              maxlength="120"
+          /></label>
+          <p id="auth-error" class="form-message error" role="alert"></p>
+          <button id="auth-submit" class="button primary full" type="submit">
+            Logga in <span aria-hidden="true">→</span>
+          </button>
+        </form>
+        <button id="auth-switch" class="text-button" type="button">Jag har en inbjudan</button>
+        <p class="auth-footnote">Anslut till hemmets nätverk eller din privata VPN.</p>
+      </section>
+    </main>
+
+    <div id="application" class="application" hidden>
+      <header class="topbar">
+        <a href="#tv" class="wordmark" data-tab="tv" aria-label="Corevo TV, fjärrkontroll"
+          ><span class="brand-mark">c</span>corevo<span class="wordmark-product">TV</span></a
+        >
+        <div class="topbar-actions">
+          <span id="environment" class="environment" hidden></span
+          ><button id="account-button" class="avatar" data-tab="settings" aria-label="Ditt konto">
+            C
+          </button>
+        </div>
+      </header>
+      <div class="workspace">
+        <nav class="navigation" aria-label="Huvudnavigation">
+          <button data-tab="tv" class="nav-item active" aria-current="page">
+            <svg><use href="#i-tv" /></svg><span>TV</span>
+          </button>
+          <button data-tab="personal" class="nav-item">
+            <svg><use href="#i-grid" /></svg><span>Min vy</span>
+          </button>
+          <button data-tab="settings" class="nav-item">
+            <svg><use href="#i-sliders" /></svg><span>Inställningar</span>
+          </button>
+        </nav>
+
+        <main class="content">
+          <section id="page-tv" class="page active" aria-labelledby="tv-title">
+            <div class="page-heading">
+              <div>
+                <span class="eyebrow">GEMENSAM TV</span>
+                <h1 id="tv-title">Din TV</h1>
+              </div>
+              <span id="connection" class="connection"><i></i> Ansluter</span>
+            </div>
+            <div class="tv-layout">
+              <div class="watch-column">
+                <section
+                  id="player-shell"
+                  class="player-shell"
+                  aria-label="Din spelare för hemmets bildkälla"
+                  aria-describedby="player-note"
+                >
+                  <video id="player" playsinline controls preload="metadata" hidden></video>
+                  <div id="stream-empty" class="stream-empty">
+                    <div class="screen-glyph">
+                      <svg><use href="#i-tv" /></svg>
+                    </div>
+                    <span class="eyebrow">FJÄRRKONTROLL</span>
+                    <h2 id="stream-title">Kontrollen nära.<br />Bilden på TV:n.</h2>
+                    <p id="stream-description">
+                      Ingen bildkälla är ansluten. Du kan styra TV:n när anslutningen är klar.
+                    </p>
+                  </div>
+                  <div id="stream-overlay" class="stream-overlay" hidden>
+                    <span class="live-pill">Ansluten bildkälla</span
+                    ><button id="fullscreen" class="icon-button" aria-label="Visa bild i helskärm">
+                      <svg><use href="#i-expand" /></svg>
+                    </button>
+                  </div>
+                </section>
+                <p id="player-note" class="player-note">
+                  Videons paus och volym gäller den här enheten. Fjärrknappar och appstarter styr
+                  hemmets gemensamma TV.
+                </p>
+                <div class="now-playing">
+                  <div>
+                    <span class="eyebrow">PÅ TV:N</span
+                    ><strong id="foreground">Läser TV-status…</strong
+                    ><span id="tv-model" class="muted"></span>
+                  </div>
+                  <button id="refresh" class="icon-button" aria-label="Uppdatera TV-status">
+                    <svg><use href="#i-refresh" /></svg>
+                  </button>
+                </div>
+                <section class="catalog-section" aria-labelledby="catalog-title">
+                  <div class="section-heading">
+                    <h2 id="catalog-title">Öppna på TV:n</h2>
+                    <span id="catalog-count" class="muted"></span>
+                  </div>
+                  <nav class="tab" aria-label="Appbibliotek">
+                    <button class="button" type="button" data-community-view="installed" aria-pressed="true">Installerat</button>
+                    <button class="button" type="button" data-community-view="discover" aria-pressed="false">Upptäck</button>
+                    <button class="button" type="button" data-community-view="updates" aria-pressed="false">Uppdateringar</button>
+                  </nav>
+                  <div id="installed-catalog">
+                  <label class="search-label"
+                    ><span class="sr-only">Sök app</span
+                    ><input
+                      id="app-search"
+                      type="search"
+                      placeholder="Sök bland TV:ns appar"
+                      autocomplete="off"
+                  /></label>
+                  <div id="catalog" class="app-grid"></div>
+                  <p id="catalog-empty" class="empty-note">Applistan visas när TV:n är ansluten.</p>
+                  </div>
+                  <div id="community-catalog" hidden>
+                    <p id="community-status" role="status"></p>
+                    <button class="button" type="button" id="community-refresh">Uppdatera</button>
+                    <a href="https://github.com/Apps2Samsung/tizen-community-packages" rel="noopener noreferrer" target="_blank">Apps2Samsung communitykatalog</a>
+                    <div id="community-rows" class="app-grid"></div>
+                  </div>
+                </section>
+              </div>
+
+              <aside class="control-column" aria-label="TV-kontroll">
+                <section class="remote-card">
+                  <div class="control-tabs" role="tablist" aria-label="Styrsätt">
+                    <button id="mode-buttons" role="tab" aria-selected="true">Knappar</button
+                    ><button id="mode-touch" role="tab" aria-selected="false">Svepstyrning</button>
+                  </div>
+                  <div id="dpad" class="dpad">
+                    <button class="dpad-up" data-key="up" aria-label="Upp">
+                      <svg><use href="#i-up" /></svg></button
+                    ><button class="dpad-left" data-key="left" aria-label="Vänster">
+                      <svg><use href="#i-up" /></svg></button
+                    ><button class="dpad-ok" data-key="ok">OK</button
+                    ><button class="dpad-right" data-key="right" aria-label="Höger">
+                      <svg><use href="#i-up" /></svg></button
+                    ><button class="dpad-down" data-key="down" aria-label="Ned">
+                      <svg><use href="#i-up" /></svg>
+                    </button>
+                  </div>
+                  <div
+                    id="touchpad"
+                    class="touchpad"
+                    tabindex="0"
+                    role="application"
+                    aria-label="Svepstyrning: svep för pilknappar, tryck för OK"
+                    hidden
+                  >
+                    <svg><use href="#i-touch" /></svg><strong>Svep för att navigera</strong
+                    ><span>Tryck för OK</span>
+                  </div>
+                  <div id="pointer-option" class="pointer-option" hidden>
+                    <label><input type="checkbox" id="pointer-enabled" /> Pekare på TV:n</label>
+                  </div>
+                  <div class="remote-row">
+                    <button data-key="back" class="button secondary">
+                      <svg><use href="#i-back" /></svg>Tillbaka</button
+                    ><button data-key="home" class="button secondary">
+                      <svg><use href="#i-home" /></svg>Hem
+                    </button>
+                  </div>
+                  <div class="media-controls">
+                    <button data-key="vol-down" aria-label="Sänk volym">−</button
+                    ><button data-key="mute" aria-label="Ljud av eller på">
+                      <svg><use href="#i-mute" /></svg></button
+                    ><button data-key="vol-up" aria-label="Höj volym">+</button><span></span
+                    ><button data-key="play" aria-label="Spela på TV:n">
+                      <svg><use href="#i-play" /></svg></button
+                    ><button data-key="pause" aria-label="Pausa på TV:n">
+                      <svg><use href="#i-pause" /></svg>
+                    </button>
+                  </div>
+                  <form id="tv-text-form" hidden>
+                    <label
+                      >Text till aktivt TV-fält<input
+                        id="tv-text"
+                        maxlength="160"
+                        autocomplete="off" /></label
+                    ><button type="submit" class="button secondary">Skicka text</button>
+                  </form>
+                  <p id="control-hint" class="control-hint">
+                    Piltangenter, Enter, Esc och Home fungerar också.
+                  </p>
+                </section>
+                <p class="shared-note">
+                  <svg><use href="#i-user" /></svg>Fjärrknappar och appstarter påverkar samma TV som
+                  resten av hemmet ser.
+                </p>
+              </aside>
+            </div>
+          </section>
+
+          <section id="page-personal" class="page" aria-labelledby="personal-title" hidden>
+            <div class="page-heading">
+              <div>
+                <span class="eyebrow">BARA DIN</span>
+                <h1 id="personal-title">Min vy</h1>
+                <p class="muted">
+                  Dina favoriter och ditt utseende följer ditt konto. Appstarter och fjärrknappar
+                  använder hemmets gemensamma TV.
+                </p>
+              </div>
+            </div>
+            <div class="personal-layout">
+              <section class="surface">
+                <div class="section-heading">
+                  <h2>Favoriter</h2>
+                  <span id="favorite-count" class="muted"></span>
+                </div>
+                <p class="muted">Välj stjärnan vid en app. Ordna favoriter med pilarna.</p>
+                <div id="favorites" class="favorite-list"></div>
+                <p id="favorites-empty" class="empty-note">Dina favoritappar samlas här.</p>
+                <div id="personal-catalog" class="personal-catalog"></div>
+              </section>
+              <section class="surface preferences">
+                <h2>Gör vyn till din</h2>
+                <form id="preferences-form">
+                  <label
+                    >Utseende<select name="theme">
+                      <option value="dark">Mörkt</option>
+                      <option value="light">Ljust</option>
+                      <option value="system">Följ enheten</option>
+                    </select></label
+                  ><label
+                    >Appordning<select name="sort">
+                      <option value="manual">Mina favoriter först</option>
+                      <option value="name">A–Ö</option>
+                      <option value="recent">Senast öppnade på den här enheten</option>
+                    </select></label
+                  ><label
+                    >Visning<select name="layout">
+                      <option value="dashboard">Översikt</option>
+                      <option value="compact">Kompakt</option>
+                      <option value="cinema">Bild i fokus</option>
+                    </select></label
+                  ><button class="button primary" type="submit">Spara min vy</button>
+                </form>
+                <p class="muted small">
+                  Favoriter, utseende och sortering är personliga. Andras inställningar påverkas
+                  inte.
+                </p>
+              </section>
+            </div>
+          </section>
+
+          <section id="page-settings" class="page" aria-labelledby="settings-title" hidden>
+            <div class="page-heading">
+              <div>
+                <span class="eyebrow">DITT HEM</span>
+                <h1 id="settings-title">Inställningar</h1>
+              </div>
+            </div>
+            <div class="settings-layout">
+              <section class="surface">
+                <h2>Konto & anslutning</h2>
+                <dl class="detail-list">
+                  <div>
+                    <dt>Inloggad som</dt>
+                    <dd id="account-name"></dd>
+                  </div>
+                  <div>
+                    <dt>Behörighet</dt>
+                    <dd id="account-role"></dd>
+                  </div>
+                  <div>
+                    <dt>Server</dt>
+                    <dd id="server-address"></dd>
+                  </div>
+                  <div>
+                    <dt>Miljö</dt>
+                    <dd id="environment-name"></dd>
+                  </div>
+                  <div>
+                    <dt>Version</dt>
+                    <dd id="app-version"></dd>
+                  </div>
+                </dl>
+                <div class="button-row">
+                  <button id="logout" class="button secondary">Logga ut</button
+                  ><a
+                    id="preview-link"
+                    class="button secondary"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    hidden
+                    >Öppna utvecklingsvy ↗</a
+                  >
+                </div>
+                <p class="muted small">
+                  Utvecklingsvyn öppnas separat och har ingen behörighet att styra TV:n.
+                </p>
+              </section>
+              <section id="household" class="surface" hidden>
+                <div class="section-heading">
+                  <h2>Hushåll</h2>
+                  <span class="pill">Ägare</span>
+                </div>
+                <p class="muted">
+                  Varje person har ett eget konto. Du väljer vem som får styra TV:n.
+                </p>
+                <div id="users" class="member-list"></div>
+                <details>
+                  <summary>Bjud in någon</summary>
+                  <form id="invite-form">
+                    <label
+                      >Namn<input
+                        name="displayName"
+                        maxlength="80"
+                        required
+                        placeholder="Till exempel Alex" /></label
+                    ><label
+                      >Behörighet<select name="role">
+                        <option value="controller">Kan se och styra</option>
+                        <option value="viewer">Kan se</option>
+                        <option value="owner">Ägare – kan hantera hushållet</option>
+                      </select></label
+                    ><button class="button primary" type="submit">Skapa inbjudan</button>
+                  </form>
+                </details>
+                <div id="invites" class="invite-list"></div>
+              </section>
+              <section class="surface">
+                <h2>Appar & MCP</h2>
+                <p class="muted">
+                  Skapa en personlig åtkomstnyckel till en betrodd klient. Du kan återkalla den när
+                  som helst.
+                </p>
+                <div id="tokens" class="member-list"></div>
+                <details>
+                  <summary>Skapa åtkomstnyckel</summary>
+                  <form id="token-form">
+                    <label
+                      >Namn<input
+                        name="name"
+                        maxlength="80"
+                        required
+                        placeholder="Till exempel CorevoMCP" /></label
+                    ><label
+                      >Behörighet<select name="scopes">
+                        <option value="read">Läsa status</option>
+                        <option value="control">Läsa och styra TV:n</option>
+                      </select></label
+                    ><label
+                      >Giltighet<select name="expiresInDays">
+                        <option value="7">7 dagar</option>
+                        <option value="30">30 dagar</option>
+                        <option value="90">90 dagar</option>
+                      </select></label
+                    ><button class="button primary" type="submit">Skapa nyckel</button>
+                  </form>
+                </details>
+              </section>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <dialog id="confirm-dialog">
+      <form method="dialog">
+        <h2 id="confirm-title"></h2>
+        <p id="confirm-text"></p>
+        <div class="button-row">
+          <button value="cancel" class="button secondary">Avbryt</button
+          ><button value="confirm" class="button primary">Bekräfta</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="secret-dialog">
+      <h2 id="secret-title"></h2>
+      <p id="secret-description"></p>
+      <textarea id="secret-value" readonly rows="4" aria-label="Engångshemlighet"></textarea>
+      <div class="button-row">
+        <button id="copy-secret" class="button primary">Kopiera</button
+        ><button id="close-secret" class="button secondary">Klart</button>
+      </div>
+      <p class="muted small">
+        Visas bara nu. Dela den endast med den avsedda personen eller klienten.
+      </p>
+    </dialog>
+  </body>
+</html>

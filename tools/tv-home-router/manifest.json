@@ -1,0 +1,11 @@
+{
+  "id": "corevo-home",
+  "name": "Corevo Home",
+  "version": "1.0.3",
+  "apiVersion": 1,
+  "main": "index.js",
+  "permissions": [
+    "exec"
+  ],
+  "description": "Permanent Corevo Home key owner with native quick selection and Home PIN policy."
+}

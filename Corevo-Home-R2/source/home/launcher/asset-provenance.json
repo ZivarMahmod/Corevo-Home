@@ -1,0 +1,74 @@
+[
+  {
+    "file": "corevo-symbol.svg",
+    "source": "https://corevo.se/brand/corevo-symbol.svg",
+    "bytes": 451,
+    "sha256": "7c6aef47a99f6bbfd2d33276868fea9c8d97bbad21b8bfffd317c2d5b8bd7464"
+  },
+  {
+    "file": "outfit.woff2",
+    "source": "https://fonts.gstatic.com/s/outfit/v15/QGYvz_MVcBeNP4NJtEtq.woff2",
+    "bytes": 32292,
+    "sha256": "6c18d579fd87c3776be068b762cbc83fde3acb543d49eabd3ade842eb987e887"
+  },
+  {
+    "file": "Outfit-OFL.txt",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/outfit/OFL.txt",
+    "bytes": 4389,
+    "sha256": "c676351bf8576b9aba743cd5eaa8c0e7ee0d51f805d720447b4df4ddb6a2e416"
+  },
+  {
+    "sha256": "fa9533793dabd832ba0a28c4583c6cb25f2a902de2a28b0187ffa14fff38a4ab",
+    "source": "https://corevo.se/brand/corevo-symbol.svg",
+    "derivation": "Rasterized official symbol at 256x256 on Corevo mint #e8f4de",
+    "bytes": 10555,
+    "file": "app-icon.png"
+  },
+  {
+    "file": "backgrounds.svg",
+    "source": "Original vector artwork created for Corevo Home R3",
+    "rights": "Original R3 source asset. No third-party imagery.",
+    "bytes": 2716,
+    "width": 1920,
+    "height": 1080,
+    "scenes": [
+      "forest",
+      "night",
+      "stone",
+      "morning",
+      "coast",
+      "ridgewood"
+    ],
+    "sha256": "c20ece09f8f5d89d7f699e40a2927a22a71a9cde22860e3e3554322f03ea071e"
+  },
+  {
+    "file": "daylight.js",
+    "source": "https://github.com/mourner/suncalc/blob/f6fe07c430af198f7c42788f01989a22a1269b08/suncalc.js",
+    "upstreamVersion": "1.9.0",
+    "license": "BSD-2-Clause; SunCalc-LICENSE.txt",
+    "derivation": "Solar-position helpers only; Corevo daylight palette and lifecycle integration",
+    "bytes": 5306,
+    "sha256": "b847d0a52f3a9a5226e109db216aa373474f332c6ed6433a85084daeab279363"
+  },
+  {
+    "file": "naromrade-data.js",
+    "source": "Project-owned source; fictional map source in map-source/",
+    "derivation": "Independent fictional example; no actual area or geographic registration",
+    "license": "Home program and original illustration: PolyForm Noncommercial 1.0.0; optional imported data retain source terms",
+    "sha256": "4fb848b09485ccfd6f0a7580d533b42e3fe12c42fc34f19e0f0aad38bb762023"
+  },
+  {
+    "file": "naromrade-engine.js",
+    "source": "Project-owned source; fictional map source in map-source/",
+    "derivation": "Independent fictional example; no actual area or geographic registration",
+    "license": "Home program and original illustration: PolyForm Noncommercial 1.0.0; optional imported data retain source terms",
+    "sha256": "326f9bab445d2c088f17aa3f887effc8294153405da0496d39646a7dfff9c1ef"
+  },
+  {
+    "file": "OSM-LICENSE.txt",
+    "source": "Project-owned source; fictional map source in map-source/",
+    "derivation": "Independent fictional example; no actual area or geographic registration",
+    "license": "Home program and original illustration: PolyForm Noncommercial 1.0.0; optional imported data retain source terms",
+    "sha256": "cc636f479ec0552ef8954bfaa32468cdff2e00fef5fe8513e78d3b53bf25d90a"
+  }
+]

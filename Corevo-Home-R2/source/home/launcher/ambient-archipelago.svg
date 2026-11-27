@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<defs>
+  <linearGradient id="dawn" x2="0%" y2="100%"><stop stop-color="#303d69"/><stop offset=".56" stop-color="#d78d91"/><stop offset="1" stop-color="#fab989"/></linearGradient>
+  <linearGradient id="sea" x2="0%" y2="100%"><stop stop-color="#696e88"/><stop offset="1" stop-color="#172e49"/></linearGradient>
+  <linearGradient id="rock" x2="0%" y2="100%"><stop stop-color="#506274"/><stop offset="1" stop-color="#26364c"/></linearGradient>
+  <pattern id="water" width="132" height="42" patternUnits="userSpaceOnUse"><path d="M8 37h38m25-13h50M4 9h15m57 6h16" stroke="#f7bdac" stroke-opacity=".24" stroke-linecap="round"/></pattern>
+  <radialGradient id="glow"><stop stop-color="#ffe2a0" stop-opacity=".7"/><stop offset="1" stop-color="#ffcbae" stop-opacity="0"/></radialGradient>
+</defs>
+<path fill="url(#dawn)" d="M0 0h1920v1080H0z"/>
+<ellipse cx="1325" cy="524" rx="665" ry="528" fill="url(#glow)"/>
+<circle cx="1325" cy="517" r="98" fill="#ffdab0"/>
+<path d="M0 489c121 32 212 16 319 13s164 3 231 12m898-59c152-29 302-27 472-11M83 410c131-16 265-14 421 8m1083-88c134-20 246-21 333-16" fill="none" stroke="#efd2c7" stroke-width="2" opacity=".36"/>
+<path fill="#7d6a83" d="M0 605c149-16 205-63 305-75s167 26 237 45 125 31 328 30 315-27 378-15c164-14 235-67 341-66 161-23 239 11 331 47v97H0z"/>
+<path fill="#565469" d="M0 637c192 0 247-48 384-47 79 1 152 37 269 25 221-4 249 14 371 19 117 6 235-44 332-37 66 4 97 13 192 8 172-20 279 10 372-21v127H0z"/>
+<path fill="url(#sea)" d="M0 653h1920v427H0z"/>
+<path fill="url(#water)" d="M0 669h1920v411H0z"/>
+<path fill="none" stroke="#ffd7b8" stroke-linecap="round" opacity=".64" d="M1191 680h249m-276 16h342m-207 23h184m-352 26h378m-165 31h259m-391 40h174m-59 44h268"/>
+<path fill="url(#rock)" d="M0 859c182-68 352-54 535 8l186 73-79 33-219 107H0zm1920-169c-133 5-228 71-330 89-113 29-231 43-376 46l146 35 157-7 143 26 260-71z"/>
+<path fill="#24384e" d="M1920 865c-177-16-338 51-509 84l-159 68-195 63h863zM0 977c138-13 275-22 398 4l193 99H0z"/>
+<path fill="#ffd8a8" d="M1660 750h4v4h-4zm30 0h4v4h-4z" opacity=".9"/>
+<g fill="#223149"><path d="m1610 788 28-108 31 105zm82-17 38-143 42 133zm111-41 43-154 48 142z"/><path d="m97 868 35-133 41 124zm86-12 25-94 30 88z"/></g>
+</svg>

@@ -1,0 +1,18 @@
+{
+  "name": "Corevo TV Remote",
+  "short_name": "Corevo TV",
+  "description": "Fjärrkontroll för hemmets TV med egna favoriter och spelare på din enhet",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0c1117",
+  "theme_color": "#0c1117",
+  "icons": [
+    {
+      "src": "/assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

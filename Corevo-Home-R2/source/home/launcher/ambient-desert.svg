@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<defs>
+  <linearGradient id="sky" x2="0%" y2="100%"><stop stop-color="#2b2143"/><stop offset=".61" stop-color="#a65867"/><stop offset="1" stop-color="#f9a76d"/></linearGradient>
+  <linearGradient id="dune" x2="100%" y2="100%"><stop stop-color="#3a2139"/><stop offset=".58" stop-color="#8d4752"/><stop offset="1" stop-color="#cb805c"/></linearGradient>
+  <linearGradient id="sand" x2="100%" y2="100%"><stop stop-color="#371f35"/><stop offset="1" stop-color="#a85454"/></linearGradient>
+  <radialGradient id="blush"><stop stop-color="#ffd491" stop-opacity=".58"/><stop offset="1" stop-color="#ffa87b" stop-opacity="0"/></radialGradient>
+</defs>
+<path fill="url(#sky)" d="M0 0h1920v1080H0z"/>
+<ellipse cx="1391" cy="380" rx="660" ry="550" fill="url(#blush)"/>
+<circle cx="1391" cy="380" r="129" fill="#ffcb8d"/>
+<g fill="none" stroke="#f8baab" stroke-width="2" opacity=".38"><path d="M99 437h383m-210 19h396m285-202h301m232 30h294m-113 30h213M45 336h168"/><path d="M1235 432h321m-275 22h227m-192 21h168m-133 22h88"/></g>
+<path fill="#8b4e63" d="M0 667l203-107 74 24 105-27 101-1 99-120 255 1 146 180 194 49 253-82 276 22 214-71v254H0z"/>
+<path fill="#b77276" d="m582 436 255 1 34 42-250 4-57 42-81 31zm625 223 223-75 276 22 214-71-91 74-108 17-236 6z"/>
+<path fill="#77455a" d="M0 682c284-50 445-92 653-67s403 126 608 123 392-106 659-118v280H0z"/>
+<path fill="url(#dune)" d="M0 762c259-10 405-160 734-120 263 32 398 224 695 198 163-17 335-86 491-85v325H0z"/>
+<path fill="#d58a67" opacity=".62" d="M0 762c259-10 405-160 734-120 263 32 398 224 695 198-285 61-464-147-738-157C376 671 228 799 0 803z"/>
+<path fill="url(#sand)" d="M0 812c337-16 508 133 810 156 338 24 664-187 1110-161v273H0z"/>
+<path fill="none" stroke="#f1ae76" opacity=".32" stroke-width="2" d="M0 861c370 1 504 143 818 165 312 21 668-183 1101-154M12 904c301-3 460 138 689 164m267-3c285-26 558-163 950-151"/>
+<path fill="#2a1a30" d="M0 1012c201-33 327-6 457 68H0zm1920-68c-191 9-341 64-469 136h469z"/>
+</svg>

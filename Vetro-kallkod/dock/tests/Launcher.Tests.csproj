@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Launcher.Tests</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Desktop tests call pure logic only, so they do not load TV libraries. -->
+    <Compile Include="../src/Core/*.cs" Link="Core/%(Filename)%(Extension)" />
+    <!-- Only the renderer's pure presentation decisions are exercised; native declarations are never invoked. -->
+    <Compile Include="../src/Ui/Dock.cs" Link="Ui/Dock.cs" />
+    <Compile Include="../src/Native/Efl.cs" Link="Native/Efl.cs" />
+  </ItemGroup>
+</Project>

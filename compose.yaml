@@ -1,0 +1,110 @@
+name: ${COREVO_PROJECT_NAME:-corevo-tv}
+
+# Production receives a reviewed Git commit as COREVO_BUILD_REVISION. "local"
+# is explicitly an unversioned developer build, never release evidence.
+x-runtime: &runtime
+  build:
+    context: .
+    args:
+      COREVO_BUILD_REVISION: ${COREVO_BUILD_REVISION:-local}
+  image: corevo-tv:${COREVO_BUILD_REVISION:-local}
+  user: "${COREVO_UID:-1000}:${COREVO_GID:-1000}"
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:size=32m,mode=1777"]
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+  labels:
+    se.corevo.product: corevo-tv
+    se.corevo.requested-revision: ${COREVO_BUILD_REVISION:-local}
+
+services:
+  corevo:
+    <<: *runtime
+    profiles: [stable]
+    restart: unless-stopped
+    cpus: "${COREVO_SERVER_CPUS:-1.0}"
+    mem_limit: ${COREVO_SERVER_MEMORY:-512m}
+    pids_limit: 128
+    ports: ["${COREVO_BIND:-127.0.0.1}:${COREVO_PORT:-9080}:8080"]
+    networks: [household]
+    environment:
+      COREVO_ENV: stable
+      COREVO_BIND: 0.0.0.0
+      COREVO_PORT: 8080
+      COREVO_ORIGIN: ${COREVO_ORIGIN:-http://localhost:9080}
+      COREVO_DATA_DIR: /data
+      COREVO_WEB_DIR: /app/web
+      COREVO_BOOTSTRAP_TOKEN_FILE: /run/secrets/bootstrap-stable
+      COREVO_VETRO_URL: ${COREVO_VETRO_URL:-}
+      COREVO_VETRO_TOKEN_FILE: /run/secrets/vetro-token
+      COREVO_TV_FINGERPRINT: ${COREVO_TV_FINGERPRINT:-}
+      COREVO_TV_MODEL: ${COREVO_TV_MODEL:-}
+      COREVO_HLS_DIR: ${COREVO_HLS_DIR:-}
+    volumes:
+      - ${COREVO_STATE_ROOT:-./.corevo}/stable:/data
+      - ${COREVO_STATE_ROOT:-./.corevo}/media:/media:ro
+      - ${COREVO_STATE_ROOT:-./.corevo}/secrets/bootstrap-stable:/run/secrets/bootstrap-stable:ro
+      - ${COREVO_STATE_ROOT:-./.corevo}/secrets/vetro-token:/run/secrets/vetro-token:ro
+    healthcheck: &health
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+  development:
+    <<: *runtime
+    profiles: [dev]
+    cpus: "${COREVO_DEV_CPUS:-0.75}"
+    mem_limit: ${COREVO_DEV_MEMORY:-384m}
+    pids_limit: 128
+    ports: ["127.0.0.1:${COREVO_DEV_PORT:-9081}:8080"]
+    networks: [development]
+    environment:
+      COREVO_ENV: development
+      COREVO_BIND: 0.0.0.0
+      COREVO_PORT: 8080
+      COREVO_ORIGIN: ${COREVO_DEV_ORIGIN:-http://127.0.0.1:9081}
+      COREVO_DATA_DIR: /data
+      COREVO_WEB_DIR: /app/web
+      COREVO_BOOTSTRAP_TOKEN_FILE: /run/secrets/bootstrap-development
+    volumes:
+      - ${COREVO_STATE_ROOT:-./.corevo}/development:/data
+      - ./web:/app/web:ro
+      - ${COREVO_STATE_ROOT:-./.corevo}/secrets/bootstrap-development:/run/secrets/bootstrap-development:ro
+    healthcheck: *health
+  home-preview:
+    <<: *runtime
+    profiles: [dev]
+    cpus: "0.25"
+    mem_limit: 128m
+    pids_limit: 64
+    ports: ["127.0.0.1:${COREVO_PREVIEW_PORT:-9082}:9082"]
+    networks: [development]
+    command: [python, tools/preview.py, --bind, 0.0.0.0, --host, "127.0.0.1:${COREVO_PREVIEW_PORT:-9082}", --root, /preview]
+    volumes:
+      - ./Corevo-Home-R2/source/home/launcher:/preview:ro
+  media:
+    <<: *runtime
+    profiles: [media]
+    restart: unless-stopped
+    cpus: "${COREVO_MEDIA_CPUS:-2.0}"
+    mem_limit: ${COREVO_MEDIA_MEMORY:-1536m}
+    pids_limit: 192
+    networks: [household]
+    command: [python, media/producer.py]
+    volumes:
+      - ${COREVO_STATE_ROOT:-./.corevo}/media:/media
+      - ${COREVO_STATE_ROOT:-./.corevo}/secrets/media-source:/run/secrets/media-source:ro
+
+networks:
+  household:
+    driver: bridge
+  development:
+    driver: bridge
+    internal: true

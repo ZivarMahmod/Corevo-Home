@@ -1,0 +1,14 @@
+{
+  "name": "vetro-app",
+  "version": "0.3.5",
+  "private": true,
+  "description": "Vetro feature development, independent of the TV integration implementation.",
+  "scripts": {
+    "test": "node tests/run.cjs",
+    "start": "node service/main.js",
+    "build": "node build.cjs"
+  },
+  "engines": {
+    "node": ">=12.4.0"
+  }
+}

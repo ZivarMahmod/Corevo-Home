@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://thegaragedevs.com/home" version="1.14.0" viewmodes="maximized">
+    <tizen:application id="GarageHome.launcher" package="GarageHome" required_version="6.0"/>
+    <author href="https://thegaragedevs.com">The Garage Devs</author>
+    <content src="index.html"/>
+    <tizen:app-control>
+        <tizen:src name="index.html" reload="disable"/>
+        <tizen:operation name="http://tizen.org/appcontrol/operation/default"/>
+    </tizen:app-control>
+    <feature name="http://tizen.org/feature/screen.size.all"/>
+    <icon src="app-icon.png"/>
+    <name>Corevo Home</name>
+
+    <access origin="https://api.open-meteo.com" subdomains="false"/>
+    <access origin="https://avgangar.ostgotatrafiken.se" subdomains="false"/>
+    <access origin="https://tpsapi.ostgotatrafiken.se" subdomains="false"/>
+    <access origin="https://posroiapi.ostgotatrafiken.se" subdomains="false"/>
+    <access origin="https://www.sverigesradio.se" subdomains="false"/>
+    <access origin="https://sr.se" subdomains="true"/>
+    <access origin="http://127.0.0.1:8099" subdomains="false"/>
+
+    <tizen:privilege name="http://tizen.org/privilege/internet"/>
+    <tizen:privilege name="http://tizen.org/privilege/filesystem.read"/>
+    <tizen:privilege name="http://tizen.org/privilege/application.info"/>
+    <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
+    <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+    <tizen:privilege name="http://tizen.org/privilege/alarm"/>
+
+    <!-- Preserve the existing boot metadata when updating this package in place. -->
+    <tizen:metadata key="http://samsung.com/tv/metadata/appbootingsupport" value=""/>
+    <tizen:profile name="tv-samsung"/>
+    <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>

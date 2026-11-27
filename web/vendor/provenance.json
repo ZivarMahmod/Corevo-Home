@@ -1,0 +1,10 @@
+{
+  "package": "hls.js",
+  "version": "1.6.15",
+  "source": "https://registry.npmjs.org/hls.js/-/hls.js-1.6.15.tgz",
+  "tarballSha256": "d1e3fb5d876fae924a1073d8c6cef04c5ccd327a4bddc9e8ece575b0aad68742",
+  "files": {
+    "hls.js-LICENSE.txt": "ca8773cf798c7ed997d4dd7c8e23c348699f8d5b7462636694cc14de6cda12db",
+    "hls.min.js": "413a83e2bb0c77ed0bf0be105d539d17ef45dfd984a0b13ecd3b14a901383938"
+  }
+}

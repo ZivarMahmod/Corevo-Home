@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <symbol id="arcs" viewBox="0 0 1920 1080">
+      <g fill="none" stroke="currentColor" stroke-width="3">
+        <circle cx="1585" cy="410" r="280"/><circle cx="1585" cy="410" r="355"/><circle cx="1585" cy="410" r="430"/>
+        <circle cx="1585" cy="410" r="505"/><circle cx="1585" cy="410" r="580"/>
+      </g>
+    </symbol>
+    <symbol id="ridge" viewBox="0 0 1920 1080">
+      <path fill="currentColor" opacity=".18" d="M0 750 320 520l270 155 296-318 302 178 315-270 417 273v542H0z"/>
+      <path fill="currentColor" opacity=".26" d="M0 920 466 692l257 112 418-314 328 162 451-127v555H0z"/>
+      <path fill="currentColor" opacity=".40" d="M0 1060 440 864l269 105 447-265 298 107 466-171v440H0z"/>
+    </symbol>
+    <symbol id="tide" viewBox="0 0 1920 1080">
+      <path fill="none" stroke="currentColor" stroke-width="2" d="M-40 1100Q700 1020 970 620T1940 320M-40 1060Q700 965 970 580T1940 280M-40 1010Q700 910 970 540T1940 240M-40 970Q700 860 970 500T1940 200M-40 930Q700 810 970 460T1940 160M-40 890Q700 760 970 420T1940 120M-40 850Q700 710 970 380T1940 80"/>
+    </symbol>
+    <symbol viewBox="0 0 1920 1080" id="scene-forest"><rect width="1920" height="1080" fill="#102920"/><use xlink:href="#arcs" style="color:#3c795b" opacity=".5"/></symbol>
+    <symbol viewBox="0 0 1920 1080" id="scene-night"><rect width="1920" height="1080" fill="#141b36"/><use xlink:href="#arcs" style="color:#657ab0" opacity=".4"/></symbol>
+    <symbol viewBox="0 0 1920 1080" id="scene-stone"><rect width="1920" height="1080" fill="#dedbd0"/><use xlink:href="#arcs" style="color:#617267" opacity=".4"/></symbol>
+    <symbol viewBox="0 0 1920 1080" id="scene-morning"><rect width="1920" height="1080" fill="#e6ecdd"/><use xlink:href="#ridge" style="color:#527463"/></symbol>
+    <symbol viewBox="0 0 1920 1080" id="scene-coast"><rect width="1920" height="1080" fill="#143b46"/><use xlink:href="#tide" style="color:#7ebbbf" opacity=".45"/></symbol>
+    <symbol viewBox="0 0 1920 1080" id="scene-ridgewood"><rect width="1920" height="1080" fill="#402d3c"/><use xlink:href="#ridge" style="color:#ad897b"/></symbol>
+  </defs>
+  <style>use.scene { display:none } use.scene:target { display:inline }</style>
+  <use class="scene" id="forest" xlink:href="#scene-forest"/>
+  <use class="scene" id="night" xlink:href="#scene-night"/>
+  <use class="scene" id="stone" xlink:href="#scene-stone"/>
+  <use class="scene" id="morning" xlink:href="#scene-morning"/>
+  <use class="scene" id="coast" xlink:href="#scene-coast"/>
+  <use class="scene" id="ridgewood" xlink:href="#scene-ridgewood"/>
+</svg>

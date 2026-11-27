@@ -1,0 +1,4 @@
+# Preserve exact vendor/license/data bytes across platforms. Generated map JS is UTF8/LF.
+* -text
+*.sh text eol=lf
+*.cmd text eol=crlf

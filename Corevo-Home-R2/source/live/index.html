@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Corevo Live</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="reader.js" defer></script>
+  <script src="connection.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="brand">Corevo <strong>Live</strong></div>
+    <button type="button" id="privacy" aria-pressed="true">Visa affärsdata</button>
+  </header>
+  <nav aria-label="Corevo Live">
+    <button type="button" data-area="overview" aria-controls="content" aria-current="true">Översikt</button>
+    <button type="button" data-area="kiosks" aria-controls="content">Kiosker</button>
+    <button type="button" data-area="stock" aria-controls="content">Lager</button>
+    <button type="button" data-area="calendar" aria-controls="content">Kalender</button>
+  </nav>
+  <main id="content" aria-labelledby="title">
+    <div class="section-heading">
+      <h1 id="title">Översikt</h1>
+      <div id="actions" class="actions">
+        <button type="button" id="filter" hidden>Visa lågt lager</button>
+        <button type="button" id="refresh" hidden>Uppdatera</button>
+      </div>
+    </div>
+    <p id="status" class="status" role="status"></p>
+    <div id="rows"></div>
+    <p id="freshness" class="freshness"></p>
+  </main>
+</body>
+</html>
