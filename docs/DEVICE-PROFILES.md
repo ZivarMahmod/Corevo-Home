@@ -12,7 +12,7 @@ The default public runtime does not select a native picture-write profile or sup
 | Exact model match | `QE55Q75AATXXC` |
 | Exact firmware match | `T-NKM2DEUC-2310.0` |
 | Bounded picture-write IDs | `backlight`, `contrast`, `sharpness`, `color` |
-| Native adapter | The context-bound R3 AVOC implementation in `Corevo-Home-R2/source/runtime/` |
+| Native adapter | The context-bound R3 AVOC implementation in `Vetro-kallkod/app/service/corevo-r3-settings.js` |
 
 This is a narrow source reference profile, **not evidence that every TV in that family or firmware was physically tested**, and not a requirement that every launcher user own this model. It is not an automatic profile-discovery service. It must not grant write access on a different or unidentified device.
 
@@ -24,8 +24,6 @@ For the JavaScript R3 factory, the trusted host must supply both:
 
 - `options.deviceProfile` equal to the declared profile ID.
 - `options.deviceInfo`, a trusted identity object or synchronous function returning an identity object, with matching `model`, matching `firmware` and `verified: true`.
-
-The Python `TvSettings` facade and `create_avoc_writer` use the corresponding server-owned `device_profile` and `device_info` inputs. Existing context, writer and selected-writable-ID requirements still apply; a profile is not sufficient by itself.
 
 These observations must come from the authorized host's actual device discovery/verification, never from a browser request. Do not manufacture a match by typing the reference values or setting `verified: true` on an unverified assumption. The host adapter is responsible for trustworthy identity and for reflecting a changed/unknown device.
 
@@ -39,10 +37,10 @@ There is **no `deviceProfile` field in Home's local configuration or wizard**. A
 2. Inspect current primary Samsung/Vetro/Garage Home sources and the installed runtime's real capabilities. Do not assume a setter name, D-Bus signature, range or return value is shared across models.
 3. Add a distinct server capability profile/adapter for only the operations supported by that evidence. Use a trusted host identity source; never use the launcher label or a request body as verification.
 4. Verify exact command signatures, value bounds, input/source/picture/HDR context, readback and failure handling. Preserve freshness, conflict detection, concurrency limits and uncertainty handling.
-5. Extend the JavaScript/Python runtime tests for default/unknown/mismatch refusal, the supported positive case, device-identity changes and readback/context failures. A successful fixture does not establish hardware safety or compatibility.
+5. Extend `Vetro-kallkod/app/tests/corevo-r3-settings.test.cjs` for default/unknown/mismatch refusal, the supported positive case, device-identity changes and readback/context failures. A successful fixture does not establish hardware safety or compatibility.
 6. Build and deploy only the affected authorized component with a rollback path. Verify each intended write and its readback on the actual target TV; record physical acceptance separately from software tests.
 7. Update this matrix with the exact scope and evidence. Do not broaden a profile to every model/firmware merely because one setter happened to return success.
 
-Implementation owners are `corevo-r3-settings.js` and `tv_settings_r3.py` (including its AVOC writer factory) in `Corevo-Home-R2/source/runtime/`, with adjacent tests. R4 target metadata must remain neutral when actual identity is unknown; it must not present the reference model as the connected device.
+The implementation owner is `Vetro-kallkod/app/service/corevo-r3-settings.js`. Its tests in `Vetro-kallkod/app/tests/corevo-r3-settings.test.cjs` import that same service module. R4 target metadata must remain neutral when actual identity is unknown; it must not present the reference model as the connected device.
 
 For installation and other optional components see [INSTALL.md](INSTALL.md), [FEATURES.md](FEATURES.md) and [AI-INSTALLER.md](AI-INSTALLER.md).

@@ -1,7 +1,7 @@
 'use strict';
 
 var assert = require('node:assert/strict');
-var createRoutes = require('./corevo-r3-settings').createRoutes;
+var createRoutes = require('../service/corevo-r3-settings').createRoutes;
 var HOME = 'GarageHome.launcher';
 var BOOT = '0a714cbc-4a7f-44bd-af89-40353ed0d7e9';
 var SETTINGS = '/corevo/r3/settings';

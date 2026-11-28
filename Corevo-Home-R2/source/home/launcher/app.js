@@ -233,7 +233,7 @@
       if (!byId[app.id] && legacyMonitor.isUserApp(app.id)) byId[app.id] = app;
     });
     return byId;
-  }, {canStop: function () { return !document.hidden && hasTizen && !launchPending; }});
+  });
   function readRunning(force) {
     if (virtualView) return Promise.resolve(virtualView.running());
     return vetro('/corevo/r4/running').then(function (data) {
@@ -273,7 +273,7 @@
   }
 
   /* ---------- shared TV state ---------- */
-  var runtimeState = null, runtimeStateAt = 0, layoutDirty = true, stateBusy = false, layoutBusy = false;
+  var runtimeState = null, layoutDirty = true, stateBusy = false, layoutBusy = false;
   var commandSequence = 0, localOrderVersion = 0;
   var dirtyOrder = store('gh.corevo.orderPending') === true;
   var resourceClient = 'home-' + Date.now().toString(36);
@@ -288,7 +288,7 @@
     return vetro('/corevo/api/command', body);
   }
   function readState() {
-    return vetro('/corevo/api/state').then(function (d) { runtimeState = d; runtimeStateAt = Date.now(); return d; });
+    return vetro('/corevo/api/state').then(function (d) { runtimeState = d; return d; });
   }
   function stateCommand(action, payload) {
     return readState().then(function (d) { return command(action, payload, d.revision); });
@@ -4185,7 +4185,6 @@
       function () { transit.read(true); if (busGPS) busGPS.read(); }, closeModal
     ]));
     syncLiveSources(); paintTransit();
-    modal.updateClock = paintTransit;
   }
   function openAreaSources() {
     showMenu('Kartkälla och GPS', [['Tillbaka', openKvarteret]], {cls:'menu',detail:
@@ -4204,11 +4203,14 @@
       '<div class="live-tabs">' + entries.map(function (e) { return menuItem(e[0]); }).join('') + menuItem('Tillbaka') +
       '</div><div id="publicBoard" class="live-detail"></div>', {cls:'live-sheet'});
     var sheet = modal;
-    var generation = 0, refreshTimer = null, rotateTimer = null;
-    sheet.dispose = function () { clearTimeout(refreshTimer); clearTimeout(rotateTimer); };
-    function display(data) {
+    var generation = 0, refreshTimer = null, rotateTimer = null, controller = null;
+    function clearWork() {
       clearTimeout(refreshTimer);
       clearTimeout(rotateTimer);
+      if (controller) { controller.abort(); controller = null; }
+    }
+    sheet.dispose = function () { generation++; clearWork(); };
+    function display(data) {
       var board = $('publicBoard');
       board.innerHTML = '<p class="m-text">' + esc(data.source || names[feed]) + '</p>';
       var rows = data.items || [];
@@ -4230,16 +4232,19 @@
         return '<div class="public-row"><strong>' + esc(r.title) +
           '</strong><span>' + esc(r.time || '') + '</span></div>';
       }).join(''));
-      refreshTimer = setTimeout(draw, 130000);
     }
     function draw() {
+      if (modal !== sheet) return;
+      clearWork();
       var version = ++generation, id = feed;
       var base = virtualRoom ? '/public-board/' : CONFIG.publicBoardUrl;
       $('publicBoard').textContent = base ? 'Hämtar …' : 'Datakällan är ännu inte ansluten på TV:n.';
       if (!base) return;
+      refreshTimer = setTimeout(draw, 130000);
       var cache = boardLoad[id];
       if (cache && Date.now() - cache.at < 120000) return display(cache.data);
-      fetch(base + id).then(function (r) { if (!r.ok) throw Error('board'); return r.json(); }).then(function (data) {
+      controller = new AbortController();
+      fetch(base + id, {signal: controller.signal}).then(function (r) { if (!r.ok) throw Error('board'); return r.json(); }).then(function (data) {
         if (modal !== sheet || version !== generation) return;
         boardLoad[id] = {at: Date.now(), data: data};
         display(data);
@@ -4629,7 +4634,7 @@
       applySolarTheme(appearance);
     }
     syncKvarteret();
-    paintTransit(); paintGPS();
+    paintTransit();
     if (modal && modal.updateClock) modal.updateClock();
     var sleepTile = document.querySelector('#ctrlRow [data-control="sleep"] .name');
     if (sleepTile && sleepTile.textContent !== sleepLabel()) sleepTile.textContent = sleepLabel();
@@ -4642,7 +4647,6 @@
       tick();
       paintSignage();
       if (state.page === 'home' && !state.mapExpanded && !ambientOn && !modal) { weather(false); readSignage(); }
-      if (!wallpaperDraft && uiSettings.theme === 'auto') document.documentElement.classList.toggle('theme-light', lightTheme(uiSettings));
       scheduleMinute();
     }, 60000 - Date.now() % 60000 + 20);
   }

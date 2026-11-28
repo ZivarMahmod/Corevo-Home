@@ -28,10 +28,9 @@ jobs:
       - run: python -m unittest tools.test_build_widgets tools.test_public_setup tools.test_public_native tools.test_public_audit tools.test_regenerate_map -v
       - run: python -m unittest discover -s server/tests -v
       - run: npm run test:web
-      - run: node Corevo-Home-R2/source/runtime/test-corevo-r3-settings.js
-      - run: node --test Corevo-Home-R2/source/runtime/r4-runtime.test.cjs
-      - run: node Corevo-Home-R2/source/runtime/test-router.js
-      - run: python Corevo-Home-R2/source/runtime/test-tv-settings-r3.py
+      - run: node Vetro-kallkod/app/tests/corevo-r3-settings.test.cjs
+      - run: node --test Vetro-kallkod/app/tests/r4-runtime.test.cjs
+      - run: node --test Vetro-kallkod/app/tests/resources.test.cjs
       - run: python tools/regenerate_map.py
       - run: git diff --exit-code -- Corevo-Home-R2/source/home/launcher/naromrade-data.js
       - run: python tools/check_public.py --json

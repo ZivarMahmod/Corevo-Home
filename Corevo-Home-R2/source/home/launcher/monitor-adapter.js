@@ -13,11 +13,10 @@
   var SUMMARY_SAMPLE_MS = 2500;
   var FULL_SAMPLE_MS = 15000;
 
-  function create(call, inventory, options) {
+  function create(call, inventory) {
     var samples = Object.create(null);
     var pending = Object.create(null);
     var active = null;
-    var outcomes = Object.create(null);
 
     function sample(kind, force, cadence) {
       var current = samples[kind];
@@ -76,15 +75,8 @@
       });
     }
 
-    function running(force, newerThan) {
+    function running(force) {
       return sample('full', force).then(function (data) {
-        if (newerThan && data.ts <= newerThan) {
-          return new Promise(function (resolve) { setTimeout(resolve, 2100); }).then(function () {
-            return sample('full', true);
-          });
-        }
-        return data;
-      }).then(function (data) {
         var apps = inventory();
         var groups = Object.create(null);
         data.processes.forEach(function (process) {
@@ -108,7 +100,7 @@
             canAuto: false, instance: instance,
             rssKb: hasRss ? Math.round(processes.reduce(function (sum, process) { return sum + process.rssBytes; }, 0) / 1024) : null};
         });
-        return {status: fresh ? 'fresh' : 'unknown', bootId: data.bootId, sampleAt: data.ts, apps: rows, outcomes: outcomes,
+        return {status: fresh ? 'fresh' : 'unknown', bootId: data.bootId, sampleAt: data.ts, apps: rows,
           policy: {enabled: false, active: false, contact: 'unknown', location: null, seconds: 120, eligible: 0,
             protected: rows.filter(function (row) { return !row.canClose; }).length,
             unknown: rows.filter(function (row) { return row.canClose; }).length},
@@ -116,43 +108,7 @@
       });
     }
 
-    function close(body) {
-      var results = [];
-      if (!options.canStop() || body.confirmMedia !== true || typeof body.revision !== 'string' ||
-        !Array.isArray(body.apps) || !body.apps.length || body.apps.length > 16 ||
-        body.apps.some(function (key) { return MANUAL.indexOf(key) === -1; })) {
-        return Promise.reject(new Error('Stopp kräver uttryckligt val i Hem'));
-      }
-      var selected = Object.create(null);
-      body.revision.split('|').slice(1).forEach(function (entry) {
-        var split = entry.indexOf(':');
-        selected[entry.slice(0, split)] = entry.slice(split + 1);
-      });
-      return running(true).then(function (start) {
-        if (start.bootId !== body.revision.split('|')[0] || start.status !== 'fresh') throw new Error('Apparna har ändrats. Prova igen');
-        return body.apps.reduce(function (chain, key) {
-          return chain.then(function () {
-            return running(true).then(function (current) {
-              var now = current.apps.find(function (row) { return row.id === key; });
-              if (!now || !now.canClose || !options.canStop() || current.bootId !== start.bootId || now.instance !== selected[key]) {
-                return {appId: key, status: 'changed-before-stop'};
-              }
-              return call('/components/action', {action: 'stop', appId: key}).catch(function () { return {}; }).then(function (ack) {
-                return running(true, current.sampleAt).then(function (after) {
-                  var row = after.apps.find(function (entry) { return entry.id === key; });
-                  var status = ack.verified && !row && after.bootId === start.bootId && after.status === 'fresh' &&
-                    after.sampleAt > current.sampleAt ? 'stopped' :
-                    row && row.instance && row.instance !== now.instance ? 'restarted-or-replaced' : 'stop-unconfirmed';
-                  return {appId: key, status: status};
-                });
-              });
-            }).then(function (result) { outcomes[key] = result.status; results.push(result); });
-          });
-        }, Promise.resolve()).then(function () { return {results: results}; });
-      });
-    }
-
-    return {running: running, resources: resources, close: close, isUserApp: function (id) { return MANUAL.indexOf(id) !== -1; }};
+    return {running: running, resources: resources, isUserApp: function (id) { return MANUAL.indexOf(id) !== -1; }};
   }
 
   window.CorevoMonitor = {create: create};
