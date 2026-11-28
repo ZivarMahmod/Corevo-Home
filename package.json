@@ -7,7 +7,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test:home": "node --test Corevo-Home-R2/source/home/launcher/r5-ui.test.cjs Corevo-Home-R2/source/home/launcher/r5-dom.test.cjs Corevo-Home-R2/source/home/launcher/r6-dom.test.cjs Corevo-Home-R2/source/home/launcher/quick-home.test.cjs Corevo-Home-R2/source/home/launcher/kvarteret.test.cjs Corevo-Home-R2/source/home/launcher/daylight.test.cjs Corevo-Home-R2/source/home/launcher/naromrade-live.test.cjs Corevo-Home-R2/source/home/launcher/transit.test.cjs Corevo-Home-R2/source/home/launcher/bus-gps.test.cjs",
+    "test:home": "node --test Corevo-Home-R2/source/home/launcher/r5-ui.test.cjs Corevo-Home-R2/source/home/launcher/r5-dom.test.cjs Corevo-Home-R2/source/home/launcher/r6-dom.test.cjs Corevo-Home-R2/source/home/launcher/quick-home.test.cjs Corevo-Home-R2/source/home/launcher/kvarteret.test.cjs Corevo-Home-R2/source/home/launcher/daylight.test.cjs Corevo-Home-R2/source/home/launcher/naromrade-live.test.cjs Corevo-Home-R2/source/home/launcher/transit.test.cjs Corevo-Home-R2/source/home/launcher/bus-gps.test.cjs Corevo-Home-R2/source/home/launcher/monitor-adapter.test.cjs",
     "test:server": "python3 -m unittest discover -s server/tests -v",
     "test:web": "node --test web/tests/*.test.cjs",
     "test:home:browser": "node --test Corevo-Home-R2/source/home/launcher/kvarteret-ui.test.cjs",
@@ -18,7 +18,6 @@
     "setup": "node tools/python.cjs tools/setup_home.py"
   },
   "devDependencies": {
-    "esbuild": "0.27.3",
     "jsdom": "26.1.0",
     "playwright": "1.62.1",
     "prettier": "3.10.1"

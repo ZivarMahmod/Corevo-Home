@@ -879,3 +879,81 @@ test('A package can omit the map without hiding installed apps or configuration 
  a.$('#setupButton').click();assert.match(a.$('#modal').textContent,/3\. Område · av/);a.menu('3. Område');assert.equal(a.$('#kvarteretStage').hidden,false);
  assert.deepEqual(a.errors,[]);
 });
+
+test('Configured runtime preserves shared order, the TizenTube lock alias and private PIN input',async t=>{
+  const tube='xvvl3S1TT1.TizenTubeStandalone',brew='xvvl3S1bvH.TizenBrewStandalone';
+  const zina='R6Fixture0.zina',spotify='R6Fixture0.spotify',commands=[],launched=[];
+  let order=[zina,tube,spotify];
+  const apps=[{id:tube,name:'TizenTube',show:true},{id:brew,name:'TizenBrew',show:true},
+    {id:zina,name:'ZinaTV',show:true},{id:spotify,name:'Spotify',show:true}];
+  const application={getAppsInfo:ok=>ok(apps),getCurrentApplication:()=>({getRequestedAppControl:()=>null}),launch:id=>launched.push(id)};
+  const a=home({'gh.order':[brew,spotify,zina],'gh.locked':[brew],'gh.pin':'p0'},application,
+    {runtime:'corevo-r4',areaMode:'off'},undefined,w=>{
+      w.fetch=async(url,options={})=>{
+        if(url.endsWith('/corevo/api/state'))return {ok:true,json:async()=>({revision:'legacy-fixture',order})};
+        if(url.endsWith('/corevo/api/command')){commands.push(JSON.parse(options.body));return {ok:true,json:async()=>({ok:true})};}
+        if(url.endsWith('/status'))return {ok:true,json:async()=>({agent:{connected:true}})};
+        return {ok:false,status:404,json:async()=>({error:'Unavailable fixture route'})};
+      };
+    });
+  t.after(a.close);
+  await new Promise(resolve=>setImmediate(resolve));
+  const visible=()=>[...a.w.document.querySelectorAll('#appsRow [data-launch]')].map(node=>node.dataset.launch);
+  assert.deepEqual(visible(),order);
+  const layout=commands.find(command=>command.action==='layout');
+  assert.ok(layout);
+  assert.deepEqual(layout.order,order);
+  assert.deepEqual(layout.locked,[tube]);
+  assert.equal(layout.revision,'legacy-fixture');
+  a.$('[data-launch="'+tube+'"]').click();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(a.$('#dialogTitle').textContent,/PIN/);
+  for(let i=0;i<4;i++)a.key(49);
+  a.key(27);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(commands.filter(command=>command.action==='inputGuard').map(command=>command.active),[true,false]);
+  assert.equal(launched.includes(tube),false);
+  assert.ok(commands.every(command=>!Object.hasOwn(command,'pin')));
+  assert.ok(!JSON.stringify(commands).includes('p0'));
+  order=[spotify,zina,tube];
+  a.w.document.dispatchEvent(new a.w.Event('visibilitychange'));
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(visible(),order);
+  assert.deepEqual(a.errors,[]);
+});
+
+test('Configured runtime pairing and device revocation keep revision-bound commands',async t=>{
+  const commands=[];
+  let devices=[{id:'fixture-phone',label:'Test phone'}];
+  const a=home({},null,{runtime:'corevo-r4',areaMode:'off',previewRuntime:true,tvIp:'192.0.2.10'},undefined,w=>{
+    w.fetch=async(url,options={})=>{
+      if(url.endsWith('/corevo/api/state'))return {ok:true,json:async()=>({revision:'pair-fixture'})};
+      if(url.endsWith('/corevo/api/devices'))return {ok:true,json:async()=>({devices})};
+      if(url.endsWith('/corevo/api/command')){
+        const command=JSON.parse(options.body);commands.push(command);
+        if(command.action==='pair')return {ok:true,json:async()=>({code:'123456',expiresAt:Date.now()+120000})};
+        if(command.action==='revoke')devices=[];
+        return {ok:true,json:async()=>({ok:true})};
+      }
+      return {ok:false,status:404,json:async()=>({error:'Unavailable fixture route'})};
+    };
+  });
+  t.after(a.close);
+  a.$('#ctrlRow [data-control="all"]').click();a.menu('Telefonfjärr');a.menu('Visa anslutningskod');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(a.$('.pair-code').textContent,'123456');
+  assert.match(a.$('#modal').textContent,/192\.0\.2\.10:8099\/corevo\//);
+  assert.equal(commands.find(command=>command.action==='pair').revision,'pair-fixture');
+  a.menu('Tillbaka');a.menu('Parade telefoner');
+  await new Promise(resolve=>setImmediate(resolve));
+  a.menu('Test phone');
+  assert.equal(a.w.document.activeElement.textContent,'Avbryt');
+  assert.equal(commands.some(command=>command.action==='revoke'),false);
+  a.menu('Återkalla');
+  await new Promise(resolve=>setImmediate(resolve));
+  const revoke=commands.find(command=>command.action==='revoke');
+  assert.equal(revoke.deviceId,'fixture-phone');
+  assert.equal(revoke.revision,'pair-fixture');
+  assert.match(a.$('#modal').textContent,/Inga parade telefoner/);
+  assert.deepEqual(a.errors,[]);
+});

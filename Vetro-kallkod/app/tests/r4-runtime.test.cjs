@@ -1,11 +1,7 @@
 'use strict';
 
-// Run from the repository root: node --test Corevo-Home-R2/source/runtime/r4-runtime.test.cjs
-// Optional legacy payload check: python Corevo-Home-R2/source/runtime/r4-vetro-patch.py is a module.
-// Import runtime_payload with importlib, apply it to the signed 0.3.3 WGT zip entries,
-// and run node.exe --check on each returned file, using official Node 4.4.7:
-// https://nodejs.org/dist/v4.4.7/win-x64/node.exe
-// SHA-256 dccadddf0091b1686108061a34e247c552a71b7e1e9f17cd61bead8c041cdd7c
+// Exercise the same modules loaded by the Vetro service and packaged by its builder.
+// Run from the repository root: node --test Vetro-kallkod/app/tests/r4-runtime.test.cjs
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -13,10 +9,10 @@ const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 const {EventEmitter} = require('node:events');
-const {catalog, legacyGuard} = require('./r4-app-policy');
-const {createQueue} = require('./r4-native-queue');
-const {createStore} = require('./r4-operations');
-const {createRuntime} = require('./r4-runtime');
+const {catalog, legacyGuard} = require('../service/r4-app-policy');
+const {createQueue} = require('../service/r4-native-queue');
+const {createStore} = require('../service/r4-operations');
+const {createRuntime} = require('../service/r4-runtime');
 
 const spotify = 'rJeHak5zRg.Spotify';
 const home = 'GarageHome.launcher';

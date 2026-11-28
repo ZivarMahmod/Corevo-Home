@@ -29,6 +29,133 @@ function catalogContext(extra = {}) {
   });
 }
 
+function newsHarness(fetcher) {
+  const {JSDOM} = require('jsdom');
+  const dom = new JSDOM('<div id="modal"></div>');
+  const timers = new Map(), requests = [];
+  let now = 1000000, timerId = 0, actions;
+  const ctx = harness(['openPublicBoard'], {
+    document: dom.window.document, CONFIG: {publicBoardUrl: 'https://fixture.invalid/news/'},
+    virtualRoom: null, boardLoad: Object.create(null), AbortController,
+    Date: {now: () => now}, store: () => null, esc: String,
+    $: id => dom.window.document.getElementById(id), menuItem: label => '<button>' + label + '</button>',
+    openModal(html, options) {
+      ctx.closeModal();
+      ctx.$('modal').innerHTML = html;
+      ctx.modal = options;
+    },
+    closeModal() {
+      if (ctx.modal && ctx.modal.dispose) ctx.modal.dispose();
+      ctx.modal = null;
+      ctx.$('modal').textContent = '';
+    },
+    bindItems(value) { actions = value; },
+    setTimeout(fn, delay) { const id = ++timerId; timers.set(id, {fn, at: now + delay}); return id; },
+    clearTimeout(id) { timers.delete(id); },
+    fetch(url, options = {}) { requests.push({url, options}); return fetcher(url, options); }
+  });
+  async function settle() { for (let i = 0; i < 8; i++) await Promise.resolve(); }
+  return {
+    ctx, requests, settle, open: () => ctx.openPublicBoard('news'), select: index => actions[index](),
+    delays: () => [...timers.values()].map(timer => timer.at - now).sort((a, b) => a - b),
+    async advance(ms) {
+      const until = now + ms;
+      for (;;) {
+        const next = [...timers].sort((a, b) => a[1].at - b[1].at)[0];
+        if (!next || next[1].at > until) break;
+        now = next[1].at;
+        timers.delete(next[0]); next[1].fn(); await settle();
+      }
+      now = until;
+    },
+    close() { ctx.closeModal(); dom.window.close(); }
+  };
+}
+
+test('News retries empty and failed feeds at its existing cadence, then stops on close', async t => {
+  for (const kind of ['empty', 'failed']) await t.test(kind, async t => {
+    const a = newsHarness(async () => {
+      if (kind === 'failed') throw new Error('offline');
+      return {ok: true, json: async () => ({items: []})};
+    });
+    t.after(a.close);
+    a.open(); await a.settle();
+    assert.deepEqual(a.delays(), [130000]);
+    await a.advance(130000);
+    assert.equal(a.requests.length, 2);
+    a.ctx.closeModal();
+    assert.deepEqual(a.delays(), []);
+    await a.advance(260000);
+    assert.equal(a.requests.length, 2, 'A closed panel must not restart its fetch loop');
+  });
+});
+
+test('News feed changes release the previous headline rotation before a failed response', async t => {
+  const a = newsHarness(async url => {
+    if (url.endsWith('national')) throw new Error('offline');
+    return {ok: true, json: async () => ({items: [{title: 'Headline'}]})};
+  });
+  t.after(a.close);
+  a.open(); await a.settle();
+  assert.deepEqual(a.delays(), [10000, 130000]);
+  a.select(1); await a.settle();
+  assert.deepEqual(a.delays(), [130000], 'The old detached headline must not keep rotating');
+  assert.match(a.ctx.$('publicBoard').textContent, /Källan kan inte nås/);
+  a.ctx.closeModal();
+  assert.deepEqual(a.delays(), []);
+});
+
+test('Closing news aborts its request and ignores a late response', async t => {
+  let finish;
+  const a = newsHarness(() => new Promise(resolve => { finish = resolve; }));
+  t.after(a.close);
+  a.open();
+  const signal = a.requests[0].options.signal;
+  assert.ok(signal, 'The panel owns its in-flight request');
+  a.ctx.closeModal();
+  assert.equal(signal.aborted, true);
+  finish({ok: true, json: async () => ({items: [{title: 'Late headline'}]})});
+  await a.settle();
+  assert.deepEqual(a.delays(), []);
+  await a.advance(260000);
+  assert.equal(a.requests.length, 1);
+  assert.equal(a.ctx.$('modal').textContent, '');
+});
+
+test('Legacy running-app fallback stays read-only and cannot bypass a refused R4 request', async () => {
+  const routes = [];
+  const unavailable = Object.assign(new Error('No R4 endpoint'), {httpStatus: 404});
+  const ctx = harness(['readRunning'], {
+    window: {}, document: {hidden: false}, virtualView: null,
+    vetro: async () => { throw unavailable; }
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, 'monitor-adapter.js'), 'utf8'), ctx);
+  const appId = 'IF0phQzw47.ZinaTV';
+  ctx.legacyMonitor = ctx.window.CorevoMonitor.create(async route => {
+    routes.push(route);
+    return {ts: Date.now(), bootId: 'fixture', memory: {totalBytes: 1000, availableBytes: 300},
+      processes: [{appId, pid: 6, ppid: 3, startTicks: '13', rssBytes: 2048}]};
+  }, () => ({[appId]: {name: 'ZinaTV'}}));
+
+  const fallback = await ctx.readRunning(true);
+  assert.equal(fallback.status, 'fresh');
+  assert.equal(fallback.apps.length, 1);
+  assert.equal(fallback.apps[0].canClose, false);
+  assert.equal(fallback.apps[0].canAuto, false);
+  assert.equal(fallback.r4, undefined);
+  assert.deepEqual(routes, ['/monitor?scope=full']);
+
+  const refused = Object.assign(new Error('Refused'), {httpStatus: 403});
+  ctx.vetro = async () => { throw refused; };
+  await assert.rejects(ctx.readRunning(true), error => error === refused);
+  assert.equal(routes.length, 1, 'An authorization error must not downgrade to the monitor fallback');
+
+  ctx.vetro = async () => ({apps: [{id: appId, canClose: true, canAuto: false}]});
+  const native = await ctx.readRunning(true);
+  assert.equal(native.r4, true);
+  assert.equal(native.apps[0].canClose, true, 'The supported R4 stop capability remains available');
+});
+
 test('Home and the bottom panel render the same selected controls in saved order', () => {
   const row = {children: [], appendChild(node) { this.children.push(node); }};
   Object.defineProperty(row, 'innerHTML', {set() { this.children = []; }});

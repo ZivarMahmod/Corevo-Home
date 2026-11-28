@@ -12,7 +12,8 @@ Corevo Home is a Tizen web launcher derived from Garage Home. Its launcher, opti
 | `naromrade-engine.js`, `naromrade-data.js` | Canvas renderer and generated fictional/local custom model |
 | `bus-gps.js`, `transit.js` | Explicitly configured provider clients; no default geographic data |
 | `daylight.js` | Solar calculation using optional configured coordinates |
-| `app-policy.js`, `quick-home.js`, `monitor-adapter.js` | Existing policy/quick-selection and runtime seams |
+| `quick-home.js`, `monitor-adapter.js` | Quick selection and read-only legacy runtime observations; app policy stays in `app.js` |
+| `Vetro-kallkod/app/service/corevo-r3-settings.js`, `r4-*.js`, `resources.js` | Canonical TV service settings, operations and resource modules; tests import these production files |
 | `tools/setup_home.py`, `config/` | Neutral settings, local wizard/validation and ignored owner config |
 | `tools/preview.py` | Separate read-only preview origin; strips TV/backend authority |
 | `map-source/`, `tools/regenerate_map.py` | Fictional model and validated owned-local model import |
