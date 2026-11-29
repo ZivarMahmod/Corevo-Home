@@ -49,7 +49,7 @@ Follow [installation choices](docs/SETUP-CHOICES.md) and [Installation A–Z](do
 5. Build, sign using a suitable identity, install through Apps2Samsung or your established Tizen route, and verify on the TV.
 6. Add native Home handling, a companion server, hub integration or Player separately if needed.
 
-The output is **`dist/corevo-home-1.14.0.unsigned.wgt`**. The wizard configures local settings; it does not root a TV, sign/install an app or pair services. TV compatibility, certificates and native controls depend on model/firmware. The [AI installer guide](docs/AI-INSTALLER.md) gives an assistant the questions and verification steps needed to adapt this to another person's equipment.
+The output is **`dist/corevo-home-1.14.0.unsigned.wgt`**. The direct Python builders also default to Home. The optional full legacy Vetro build uses `--legacy-vetro`. TV compatibility, certificates and native controls depend on model and firmware. The [AI installer guide](docs/AI-INSTALLER.md) covers the device-specific setup and acceptance checks.
 
 ## Capabilities
 

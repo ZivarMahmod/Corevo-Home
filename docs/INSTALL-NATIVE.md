@@ -13,9 +13,11 @@ Download corevo-home-plugin.json and corevo-home-native.zip from [Releases](http
 To build them yourself:
 
 ~~~sh
-python3 tools/build_native.py --home-only --dotnet /path/to/dotnet
+python3 tools/build_native.py --dotnet /path/to/dotnet
 python3 tools/package_native.py --destination dist
 ~~~
+
+The native builder defaults to Home. `--home-only` explicitly selects that path. Use `--legacy-vetro` to build the historical full Vetro inputs, including TV-state.
 
 The component uses a separate durable directory on TV: /opt/usr/home/owner/share/corevo-home. Native code belongs under native/; run/, intent and approved catalog must survive plugin updates. Do not put durable files inside the plugin source directory that the host installer replaces.
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Use revision-bound R3 capabilities and verified readback for the four supported picture writes in Home, the Vetro dashboard and the companion. Keep legacy Vetro settings read-only.
+- Read the canonical ConnMan IPv4 field and preserve older address forms in Home.
+- Remove unused launcher styles and use layout properties supported by the Tizen 6.0 web engine in the affected views.
+- Default both Python builders to Home and make the Home widget payload explicit. The historical Vetro build is available via `--legacy-vetro`.
+
 ## 1.14.0 — 2026-11-27
 
 Standalone launcher distribution based on Garage Home, with neutral defaults and explicit optional integrations.
