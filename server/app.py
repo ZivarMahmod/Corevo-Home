@@ -17,7 +17,7 @@ from aiohttp import web
 
 from . import VERSION
 from .community_routes import Community
-from .adapter import APP_ID, AdapterError, DisconnectedAdapter, VetroAdapter
+from .adapter import APP_ID, AdapterError, DisconnectedAdapter, VetroAdapter, valid_r3_revision
 from .config import Config
 from .home_lights import HomeLights
 from .store import Store, digest, identity, now_ms, password_hash, password_matches, public_user
@@ -490,6 +490,9 @@ class API:
                 if not bounds or any(type(data[key]) is not int or not bounds[0] <= data[key] <= bounds[1]
                                      for key in ("expected", "value")):
                     fail("unsupported-setting", "TV-inställningen eller värdet stöds inte.", 422)
+                context_revision = state.get("contextRevision")
+                if not valid_r3_revision(context_revision):
+                    fail("tv-setting-context-unavailable", "TV:ns aktuella bildkontext är otillgänglig.", 503)
             self.store.db.execute("DELETE FROM operations WHERE created_at<? AND status NOT IN ('pending','outcome_unknown')", (now_ms() - 7 * 86400000,))
             if self.store.one("SELECT count(*) AS n FROM operations")["n"] >= 20000:
                 fail("operation-history-full", "Åtgärdsjournalen behöver underhåll innan fler TV-kommandon kan skickas.", 503)
@@ -498,7 +501,10 @@ class API:
             self.store.db.execute("INSERT INTO operations VALUES(?,?,?,?,?,?,?)", (operation_id, user_id, data["idempotencyKey"], body_hash, "pending", json.dumps(receipt), now_ms()))
             self.store.epoch(increment=True)
             try:
-                acknowledgement = await self.adapter.command(data)
+                if action == "setting":
+                    acknowledgement = await self.adapter.command(data, context_revision=context_revision)
+                else:
+                    acknowledgement = await self.adapter.command(data)
                 phase = acknowledgement.get("status")
                 if phase not in {"submitted", "verified", "outcome_unknown", "rejected"}:
                     phase = "outcome_unknown"

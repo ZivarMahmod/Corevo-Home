@@ -44,7 +44,7 @@ TOOLS = [
     definition("corevo_launch", "Launch one app from the current real inventory with the observed TV revision.",
                {**WRITE_FIELDS, "app_id": {"type": "string", "pattern": "^[A-Za-z0-9_.-]{1,120}$"}},
                [*WRITE_FIELDS, "app_id"], write=True),
-    definition("corevo_tv_setting_set", "Change a supported picture setting. Read the current value and TV revision first. The TV bridge compares the current value and reads it back after writing.",
+    definition("corevo_tv_setting_set", "Change a picture setting when the trusted TV runtime/profile grants a fresh R3 capability. Read the current value and TV revision first. Revision checking and TV readback are required.",
                {**WRITE_FIELDS, "setting": {"type": "string", "enum": list(VETRO_SETTINGS)},
                 "expected": {"type": "integer", "minimum": 0, "maximum": 50},
                 "value": {"type": "integer", "minimum": 0, "maximum": 50}},

@@ -15,7 +15,8 @@ VETRO_KEYS = {
 }
 
 VETRO_SETTINGS = {
-    "backlight": (0, 50), "contrast": (0, 50), "sharpness": (0, 20), "color": (0, 50),
-    "localDimming": (1, 2), "filmmakerAuto": (0, 1), "blurReduction": (0, 10),
-    "judderReduction": (0, 10), "ledClearMotion": (0, 2), "hdmiBlackLevel": (0, 2),
+    "backlight": (0, 50),
+    "contrast": (0, 50),
+    "sharpness": (0, 20),
+    "color": (0, 50),
 }

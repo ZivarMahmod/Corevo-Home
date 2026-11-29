@@ -46,23 +46,21 @@ function inputSignature(args){return String(args||'').replace(/ \d+/g,'').replac
 // Compares an item with what this TV exposes; null when nothing was introspected.
 function confirm(x,probe){if(!probe||!probe.count)return null;var g=probe.methods[x.get],s=x.set&&probe.methods[x.set];if(!g||(x.set&&!s))return 'missing';if(g.input!==inputSignature(x.args)||(x.set&&s.input!==x.signature))return 'signature-mismatch';return 'confirmed';}
 function check(r){if(r.exit_code||r.timed_out)throw execError.failed(r,r.stderr||'TV read failed');return r.stdout;}
-function Store(execute){this.execute=execute;this.busy=false;this.cached=null;this.pending=null;}
+function Store(execute){this.execute=execute;this.cached=null;this.pending=null;}
 // The method list only changes with firmware, so one successful introspection is kept; a failure is retried on the next read.
 Store.prototype.introspect=function(){var self=this;if(this.probe&&this.probe.count)return Promise.resolve(this.probe);
  function run(command,parse){return self.execute(command,8000).then(function(r){return r.exit_code||r.timed_out?{methods:{},count:0}:parse(r.stdout);},function(){return {methods:{},count:0};});}
  return run(INTROSPECT_XML,parseIntrospectXml).then(function(p){return p.count?p:run(INTROSPECT_TABLE,parseIntrospect);}).then(function(p){if(p.count)self.probe=p;return p;});};
 Store.prototype.read=function(){var self=this;if(this.cached&&Date.now()-this.cached.ts<2000)return Promise.resolve(this.cached);if(this.pending)return this.pending;
  var cmd=ITEMS.map(function(x){return 'echo __'+x.id+'__; '+PREFIX+x.get+' '+x.args;}).join('; ');
- this.pending=Promise.all([this.execute(cmd,15000),this.introspect()]).then(function(both){var r=both[0],probe=both[1],output=check(r),rows=ITEMS.map(function(x){var state=confirm(x,probe),passive=x.id==='hdr'||x.id==='ecoSensorState',row={id:x.id,label:x.label,group:x.group,writable:!!x.set,coded:!!x.coded,boolean:!!x.boolean,options:x.options||null,hint:x.hint||null,probe:state,access:x.set?(x.gated?'firmware':'verified'):passive?'state':'unverified',readOnlyReason:x.set?null:passive?'State reported by the TV':x.coded?'Options and writes have not been tested':'Write and restore have not been tested',min:x.min,max:x.max,value:null,error:null};
- if(x.set&&(x.gated?state!=='confirmed':state==='signature-mismatch')){row.writable=false;row.readOnlyReason=state==='missing'?'This TV does not offer this control':state==='signature-mismatch'?'This TV exposes the control differently; writes are off':'Control support could not be checked; writes are off';}
- var section=output.split('__'+x.id+'__\n')[1];try{row.value=decode((section||'').split('__')[0].trim());}catch(e){row.error=e.message;row.writable=false;}return row;});self.confirmed={};rows.forEach(function(r){if(r.probe==='confirmed')self.confirmed[r.id]=true;});self.cached={ts:Date.now(),items:rows,api:{status:probe.count?'ok':'unavailable',methods:probe.count},scope:'Values apply to the current source and may change with apps or HDR.'};return self.cached;}).finally(function(){self.pending=null;});return this.pending;
-};
-Store.prototype.write=function(p){var self=this,x=ITEMS.find(function(x){return x.id===p.id});if(!x||!x.set)return Promise.reject(Error('Setting is read-only'));if(x.gated&&!(this.confirmed&&this.confirmed[x.id]))return Promise.reject(Error('This TV has not confirmed this control; refresh the settings first'));
- if(!Number.isInteger(p.value)||p.value<x.min||p.value>x.max||!Number.isInteger(p.expected))return Promise.reject(Error('Invalid value'));
- if(this.busy)return Promise.reject(Error('Change already in progress'));this.busy=true;
- function get(){return self.execute(PREFIX+x.get+' '+x.args,5000).then(function(r){return decode(check(r));});}
- function set(v){return self.execute(PREFIX+x.set+' '+x.signature+' '+v+(x.signature.length>1?' 0':''),5000).then(function(r){if(!/^i 0\s*$/.test(check(r)))throw Error('TV rejected the change');});}
- return get().then(function(before){if(before!==p.expected)throw Error('TV value changed; refresh before saving');return set(p.value).then(get).then(function(after){if(after!==p.value)throw Error('Readback does not match');return {ok:true,verified:true,id:x.id,previous:before,value:after};}).catch(function(e){return set(before).then(get).then(function(restored){e.message+=' · restore '+(restored===before?'confirmed':'not confirmed');throw e;},function(){throw Error(e.message+' · restore not confirmed');});});}).finally(function(){self.cached=null;self.busy=false;});
+ this.pending=Promise.all([this.execute(cmd,15000),this.introspect()]).then(function(both){var r=both[0],probe=both[1],output=check(r),rows=ITEMS.map(function(x){
+  var passive=x.id==='hdr'||x.id==='ecoSensorState';
+  var row={id:x.id,label:x.label,group:x.group,writable:false,coded:!!x.coded,boolean:!!x.boolean,options:x.options||null,hint:x.hint||null,
+   probe:confirm(x,probe),access:passive?'state':'read-only',readOnlyReason:passive?'State reported by the TV':'Read-only observation',min:x.min,max:x.max,value:null,error:null};
+  var section=output.split('__'+x.id+'__\n')[1];
+  try{row.value=decode((section||'').split('__')[0].trim());}catch(e){row.error=e.message;row.readOnlyReason='Setting value unavailable';}
+  return row;
+ });self.cached={ts:Date.now(),items:rows,api:{status:probe.count?'ok':'unavailable',methods:probe.count},scope:'Values apply to the current source and may change with apps or HDR.'};return self.cached;}).finally(function(){self.pending=null;});return this.pending;
 };
 function unwrap(v){if(v&&typeof v==='object'&&Object.prototype.hasOwnProperty.call(v,'type')&&Object.prototype.hasOwnProperty.call(v,'data'))return unwrap(v.data);if(Array.isArray(v))return v.map(unwrap);if(v&&typeof v==='object'){var o={};Object.keys(v).forEach(function(k){o[k]=unwrap(v[k]);});return o;}return v;}
 function networkDecode(output){

@@ -156,48 +156,203 @@ test('PIN waits for explicit confirmation, reports failure and clears digits on 
   assert.equal(a.w.document.activeElement,tile);
 });
 
+const r3Context={revision:'a'.repeat(32)};
+const r3Row={id:'backlight',name:'Panelbelysning',type:'integer',value:49,min:0,max:50,step:1,
+  canRead:true,canWrite:true,revision:'b'.repeat(32)};
+const nextR3Revision='c'.repeat(32);
+const fixtureResponse=(data,status=200)=>({ok:status===200,status,json:async()=>JSON.parse(JSON.stringify(data))});
+const settleUI=()=>new Promise(resolve=>setImmediate(resolve));
+
+function openPictureSettings(a,quick) {
+  a.$('#settingsButton').click();
+  if (quick) {
+    a.menu('Snabbinställningar');
+    a.key(37); a.key(40); a.key(39);
+  } else a.$('[data-anchor="category/picture"]').click();
+}
+
 test('Quick Settings changes a local draft, cancels with Back and writes once after OK',async t=>{
   const a=home({},null,{previewRuntime:true});t.after(a.close);
   const calls=[];
-  const context={revision:'picture-in-hdmi-1'};
-  let value=9;
+  const context=r3Context;
+  let value=49;
   a.w.fetch=async(url,options={})=>{
     if(!url.includes('/corevo/r3/settings')) throw Error('Unavailable fixture route');
     if(options.method==='POST'){
       const command=JSON.parse(options.body);
+      const previous=value;
       calls.push(command); value=command.value;
-      return {ok:true,json:async()=>({status:'verified',changed:true,value,revision:'next',context})};
+      return fixtureResponse({status:'verified',changed:true,previous,value,revision:nextR3Revision,context});
     }
-    return {ok:true,json:async()=>({status:'fresh',context,items:[{id:'backlight',name:'Panelbelysning',value,min:0,max:10,canWrite:true,revision:'initial'}]})};
+    return fixtureResponse({status:'fresh',context,items:[{...r3Row,value}]});
   };
-  a.$('#settingsButton').click(); a.menu('Snabbinställningar');
-  a.key(37); a.key(40); a.key(39);
-  await new Promise(resolve=>setImmediate(resolve));
+  openPictureSettings(a,true);
+  await settleUI();
+  a.key(13); a.key(13);
+  await settleUI();
+  assert.deepEqual(calls,[]);
+  assert.match(a.$('#quickStatus').textContent,/ingen ändring/);
   a.key(13); a.key(39); a.key(39);
-  assert.equal(a.$('#quickRows .editing b').textContent,'10');
+  assert.equal(a.$('#quickRows .editing b').textContent,'50');
   assert.deepEqual(calls,[]);
   a.key(27);
-  await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(a.$('#quickRows .focused b').textContent,'9');
+  await settleUI();
+  assert.equal(a.$('#quickRows .focused b').textContent,'49');
   a.key(13); a.key(39); a.key(13); a.key(13);
-  await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(calls.length,1);
-  assert.equal(calls[0].value,10);
+  await settleUI();
+  assert.deepEqual(calls,[{id:'backlight',value:50,revision:r3Row.revision}]);
   assert.match(a.$('#quickStatus').textContent,/Sparat och återläst/);
   a.w.fetch=async(url,options={})=>{
-    if(!url.includes('/corevo/r3/settings')) throw Error('Unavailable fixture route');
     if(options.method==='POST'){
-      calls.push(JSON.parse(options.body));
-      return {ok:false,status:409,json:async()=>({status:'conflict',code:'SETTING_CONTEXT_CHANGED'})};
+      calls.push({path:new URL(url).pathname,body:JSON.parse(options.body)});
+      return fixtureResponse({status:'conflict',code:'SETTING_CONTEXT_CHANGED'},409);
     }
-    return {ok:true,json:async()=>({status:'fresh',context:{revision:'picture-in-hdmi-2'},
-      items:[{id:'backlight',value:4,min:0,max:10,canWrite:true,revision:'hdmi-2'}]})};
+    if(!url.includes('/corevo/r3/settings')) throw Error('Unavailable fixture route');
+    return fixtureResponse({status:'fresh',context:{revision:'d'.repeat(32)},
+      items:[{...r3Row,value:4,revision:'e'.repeat(32)}]});
   };
   a.key(13); a.key(37); a.key(13);
-  await new Promise(resolve=>setImmediate(resolve));
+  await settleUI();
   assert.equal(calls.length,2);
+  assert.equal(calls[1].path,'/corevo/r3/settings');
   assert.match(a.$('#quickStatus').textContent,/TV-läget har ändrats/);
   assert.equal(a.$('#quickRows .focused b').textContent,'4');
+});
+
+test('Both settings views keep incomplete R3 capability rows read-only',async t=>{
+  const cases=[
+    {revision:undefined},{revision:'invalid'},{canRead:false},{canWrite:false},{value:true},{value:'49'},
+    {min:0.5},{max:51},{value:51},{step:2},{id:'brightness'}
+  ];
+  for (const [index,patch] of cases.entries()) {
+    await t.test(JSON.stringify(patch),async t=>{
+      const quick=index%2===0 && !patch.id;
+      const a=home({},null,{previewRuntime:true});t.after(a.close);
+      const row={...r3Row,...patch}, posts=[];
+      a.w.fetch=async(url,options={})=>{
+        if(options.method==='POST')posts.push(url);
+        if(!url.includes('/corevo/r3/settings'))throw Error('Unavailable fixture route');
+        return fixtureResponse({status:'fresh',context:r3Context,items:[row]});
+      };
+      openPictureSettings(a,quick);
+      await settleUI();
+      const item=a.$((quick?'#quickRows ':'#systemControls ')+`[data-anchor="${row.id}"]`);
+      assert.ok(item);
+      item.click(); a.key(39); a.key(13);
+      assert.equal(a.$('.setting-editor,#quickRows .editing'),null);
+      assert.deepEqual(posts,[]);
+    });
+  }
+  for (const [name,context] of [['missing',undefined],['invalid',{revision:'context'}]]) {
+    await t.test(name+' context',async t=>{
+      const a=home({},null,{previewRuntime:true});t.after(a.close);
+      const posts=[];
+      a.w.fetch=async(url,options={})=>{
+        if(options.method==='POST')posts.push(url);
+        return fixtureResponse({status:'fresh',context,items:[r3Row]});
+      };
+      openPictureSettings(a,false);
+      await settleUI();
+      a.$('#systemControls [data-anchor="backlight"]').click();
+      assert.equal(a.$('.setting-editor'),null);
+      assert.deepEqual(posts,[]);
+    });
+  }
+});
+
+test('Picture editor accepts only a matching R3 readback',async t=>{
+  const cases=[
+    ['verified',{}],['missing previous',{previous:undefined}],['wrong previous',{previous:48}],
+    ['wrong value',{value:48}],['invalid revision',{revision:'next'}],['different context',{context:{revision:'f'.repeat(32)}}],
+    ['unknown',{status:'unknown'}]
+  ];
+  for (const [name,patch] of cases) {
+    await t.test(name,async t=>{
+      const a=home({},null,{previewRuntime:true});t.after(a.close);
+      const posts=[];
+      a.w.fetch=async(url,options={})=>{
+        if(options.method==='POST') {
+          posts.push({path:new URL(url).pathname,body:JSON.parse(options.body)});
+          return fixtureResponse({status:'verified',changed:true,previous:49,value:50,
+            revision:nextR3Revision,context:r3Context,...patch});
+        }
+        if(!url.includes('/corevo/r3/settings'))throw Error('Unavailable fixture route');
+        return fixtureResponse({status:'fresh',context:r3Context,items:[r3Row]});
+      };
+      openPictureSettings(a,false);
+      await settleUI();
+      a.$('#systemControls [data-anchor="backlight"]').click();
+      a.key(39); a.key(13); a.key(13);
+      await settleUI();
+      assert.deepEqual(posts,[{path:'/corevo/r3/settings',body:{id:'backlight',value:50,revision:r3Row.revision}}]);
+      if(name==='verified') assert.match(a.$('#systemFeedback').textContent,/Sparat och återläst/);
+      else {
+        assert.match(a.$('#settingValue').textContent,/Läs om värdet/);
+        assert.equal(a.$('[data-setting-before]').textContent,'49');
+        assert.doesNotMatch(a.$('#settingValue').textContent,/Sparat och återläst/);
+      }
+    });
+  }
+});
+
+test('Home retains external settings capability after R3 404',async t=>{
+  const a=home({},null,{previewRuntime:true,runtime:'corevo-r4'});t.after(a.close);
+  const posts=[];
+  a.w.fetch=async(url,options={})=>{
+    const route=new URL(url).pathname;
+    if(route==='/corevo/r3/settings')return fixtureResponse({status:'unsupported'},404);
+    if(route==='/corevo/api/settings')return fixtureResponse({status:'fresh',context:{revision:'external-context'},items:[
+      {id:'external-picture',name:'Extern bildkontroll',value:true,canWrite:true,revision:'external-setting'}
+    ]});
+    if(route==='/corevo/api/state')return fixtureResponse({revision:'external-state'});
+    if(route==='/corevo/api/command'){
+      posts.push(JSON.parse(options.body));
+      return fixtureResponse({status:'verified',value:false,changed:true,revision:'external-next'});
+    }
+    throw Error('Unavailable fixture route');
+  };
+  openPictureSettings(a,false);
+  await settleUI();
+  a.$('#systemControls [data-anchor="external-picture"]').click();
+  a.key(39); a.key(13);
+  await settleUI();
+  assert.equal(posts.length,1);
+  const {id,issuedAt,...payload}=posts[0];
+  assert.match(id,/^home-/);
+  assert.ok(Number.isFinite(issuedAt));
+  assert.deepEqual(payload,{action:'setting',settingId:'external-picture',value:false,expected:true,
+    contextRevision:'external-context',settingRevision:'external-setting',revision:'external-state'});
+  assert.match(a.$('#systemFeedback').textContent,/Sparat och återläst/);
+});
+
+test('Connections shows ConnMan IPv4 and accepts older Vetro response shapes',async t=>{
+  const cases=[
+    [{Address:'192.0.2.1',address:'192.0.2.2'},'192.0.2.1'],
+    [{Address:{},address:'192.0.2.2'},'192.0.2.2'],
+    ['192.0.2.3','192.0.2.3'],
+    [{Address:' ',address:2},'Okänt']
+  ];
+  for (const [ipv4,label] of cases) {
+    await t.test(label,async t=>{
+      const a=home({},null,{previewRuntime:true,runtime:'vetro-monitor'});t.after(a.close);
+      const reads=[];
+      a.w.fetch=async(url)=>{
+        const route=new URL(url);
+        reads.push(route.pathname+route.search);
+        if(route.pathname==='/corevo/r3/settings')return fixtureResponse({status:'unsupported'},404);
+        if(route.pathname==='/tv-settings')return fixtureResponse({network:{active:{ipv4,type:'wifi',interface:'wlan0'}}});
+        throw Error('Unavailable fixture route');
+      };
+      a.$('#settingsButton').click();
+      a.$('[data-anchor="category/connections"]').click();
+      await settleUI();
+      const row=a.$('#systemControls [data-anchor="network-ip"]');
+      assert.equal(row.querySelector('b').textContent,'IPv4');
+      assert.equal(row.querySelector('.system-value').textContent,label);
+      assert.ok(reads.includes('/corevo/r3/settings?category=connections'));
+      assert.ok(reads.includes('/tv-settings'));
+    });
+  }
 });
 
 test('Confirmation starts on Cancel and ignores unavailable stop actions',async t=>{

@@ -12,7 +12,9 @@ from aiohttp.test_utils import TestClient, TestServer
 from server.app import create_app
 from server.adapter import VetroAdapter
 from server.config import Config
+from server.tests.test_adapter import VetroFixture
 from server.tests.test_api import FakeTV
+from corevo_mcp.__main__ import BY_NAME
 
 
 class MCPReadTests(unittest.IsolatedAsyncioTestCase):
@@ -130,27 +132,90 @@ class MCPReadTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("allow", data["relay"])
         api.adapter.request.assert_awaited_with("/relay", native=True, port=8077)
 
-    async def test_setting_readback_is_journaled_and_range_checked(self):
-        from unittest.mock import AsyncMock
-
+    async def picture_controls(self):
+        tv = VetroFixture()
+        await tv.start()
+        self.addAsyncCleanup(tv.close)
+        tv.allow_write = True
+        self.http.app["api"].adapter = tv.adapter
         reply = await self.http.post("/api/v1/tokens", headers=self.session_headers,
             json={"name": "owner settings", "scopes": ["read", "control"]})
         headers = {**self.headers, "Authorization": "Bearer " + (await reply.json())["token"]}
+        return tv, headers
+
+    async def test_setting_readback_is_journaled_and_range_checked(self):
+        tv, headers = await self.picture_controls()
+        _, listing = await self.rpc("tools/list", headers=headers)
+        name = "corevo_tv_setting_set"
+        schema = next(tool["inputSchema"] for tool in listing["result"]["tools"] if tool["name"] == name)
+        self.assertEqual(schema, BY_NAME[name]["inputSchema"])
+        self.assertEqual(schema["properties"]["setting"]["enum"], ["backlight", "contrast", "sharpness", "color"])
         _, lease = await self.call_tool("corevo_control_acquire", headers=headers)
         self.assertTrue(lease["result"]["structuredContent"]["mine"])
         _, state = await self.call_tool("corevo_tv_status", headers=headers)
         args = {"setting": "contrast", "expected": 12, "value": 13,
                 "expected_revision": state["result"]["structuredContent"]["revision"],
                 "idempotency_key": "owner-setting-test-123"}
-        readback = {"setting": "contrast", "previous": 12, "value": 13}
-        self.tv.command = AsyncMock(return_value={"status": "verified", "readback": readback})
-        _, invalid = await self.call_tool("corevo_tv_setting_set", {**args, "setting": "sharpness", "value": 21}, headers)
+        readback = {"setting": "contrast", "previous": 12, "value": 13, "source": "paired Vetro /corevo/r3/settings"}
+        _, invalid = await self.call_tool(name, {**args, "setting": "sharpness", "value": 21}, headers)
         self.assertEqual(invalid["result"]["structuredContent"]["error"]["code"], "unsupported-setting")
-        self.tv.command.assert_not_awaited()
-        _, write = await self.call_tool("corevo_tv_setting_set", args, headers)
+        for override in ({"value": True}, *({"setting": name} for name in tv.removed_settings)):
+            _, invalid = await self.call_tool(name, {**args, **override}, headers)
+            self.assertEqual(invalid["error"]["code"], -32602)
+        self.assertEqual(tv.picture_requests, [])
+        _, write = await self.call_tool(name, args, headers)
         self.assertEqual(write["result"]["structuredContent"]["readback"], readback)
         _, receipt = await self.call_tool("corevo_operation", {"idempotency_key": args["idempotency_key"]}, headers)
         self.assertEqual(receipt["result"]["structuredContent"]["readback"], readback)
+        self.assertEqual(tv.picture_requests, [("GET", tv.path + "?category=picture", None),
+                         ("POST", tv.path, {"id": "contrast", "value": 13, "revision": "a" * 32})])
+
+    async def test_setting_uses_immutable_context_during_concurrent_status_read(self):
+        tv, headers = await self.picture_controls()
+        name = "corevo_tv_setting_set"
+        _, state = await self.call_tool("corevo_tv_status", headers=headers)
+        args = {"setting": "contrast", "expected": 12, "value": 13,
+                "expected_revision": state["result"]["structuredContent"]["revision"],
+                "idempotency_key": "in-flight-picture-123"}
+        entered, release = asyncio.Event(), asyncio.Event()
+
+        async def wait_for_status():
+            entered.set()
+            await release.wait()
+
+        tv.before_read = wait_for_status
+        setting = asyncio.create_task(self.call_tool(name, args, headers))
+        try:
+            await asyncio.wait_for(entered.wait(), 3)
+            tv.context_revision = "d" * 32
+            _, changed = await self.call_tool("corevo_tv_status", headers=headers)
+            self.assertEqual(changed["result"]["structuredContent"]["contextRevision"], "d" * 32)
+            self.assertEqual(tv.adapter.cached["contextRevision"], "d" * 32)
+        finally:
+            release.set()
+            _, receipt = await setting
+        self.assertEqual(receipt["result"]["structuredContent"]["status"], "rejected")
+        self.assertEqual(receipt["result"]["structuredContent"]["reason"], "tv-setting-context-changed")
+        self.assertEqual(tv.picture_requests, [("GET", tv.path + "?category=picture", None)])
+
+    async def test_unknown_setting_is_journaled_and_never_replayed(self):
+        tv, headers = await self.picture_controls()
+        name = "corevo_tv_setting_set"
+        tv.post_override = (503, {"status": "outcome_unknown", "code": "TV_RESULT_NOT_OBSERVED"})
+        _, state = await self.call_tool("corevo_tv_status", headers=headers)
+        args = {"setting": "contrast", "expected": 12, "value": 13,
+                "expected_revision": state["result"]["structuredContent"]["revision"],
+                "idempotency_key": "unknown-picture-123"}
+        _, first = await self.call_tool(name, args, headers)
+        _, repeat = await self.call_tool(name, args, headers)
+        _, conflict = await self.call_tool(name, {**args, "value": 14}, headers)
+        first_receipt, repeat_receipt = (response["result"]["structuredContent"] for response in (first, repeat))
+        self.assertEqual(first_receipt["status"], "outcome_unknown")
+        self.assertEqual(repeat_receipt["status"], "outcome_unknown")
+        self.assertEqual(repeat_receipt["operationId"], first_receipt["operationId"])
+        self.assertTrue(repeat_receipt["deduplicated"])
+        self.assertEqual(conflict["result"]["structuredContent"]["error"]["code"], "idempotency-conflict")
+        self.assertEqual([method for method, *_ in tv.picture_requests], ["GET", "POST"])
 
     async def test_origin_host_session_and_revoked_token_are_denied(self):
         for headers, expected in (({**self.headers, "Origin": "http://unrelated.invalid"}, 403),

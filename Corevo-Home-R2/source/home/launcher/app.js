@@ -3656,10 +3656,14 @@
       request = (legacySettingsPending || Promise.resolve(legacySettingsData)).then(function (data) {
         if (category === 'connections') {
           var network = data.network || {}, active = network.active;
+          var ipv4 = active && active.ipv4;
+          var address = [ipv4 && ipv4.Address, ipv4 && ipv4.address, ipv4].find(function (candidate) {
+            return typeof candidate === 'string' && candidate.trim();
+          }) || null;
           return {status: 'read', context: {label: 'Anslutningsstatus · Vetro'}, items: [
             {id: 'network-interface', name: 'Aktivt nätverksgränssnitt', value: active && active.interface},
             {id: 'network-type', name: 'Anslutningstyp', value: active && active.type},
-            {id: 'network-ip', name: 'IPv4', value: active && (typeof active.ipv4 === 'string' ? active.ipv4 : active.ipv4 && active.ipv4.address)},
+            {id: 'network-ip', name: 'IPv4', value: address},
             {id: 'network-signal', name: 'Signalstyrka', value: active && active.signal}
           ]};
         }
@@ -3682,6 +3686,16 @@
       return legacyRuntime ? readLegacySettings(category) : vetro('/corevo/api/settings?category=' + category);
     }).then(function (result) { systemCache[category] = result; return result; });
   }
+  function validR3Revision(revision) {
+    return typeof revision === 'string' && /^[a-f0-9]{32}$/i.test(revision);
+  }
+  function canEditR3(item, id, data) {
+    return data.status === 'fresh' && item.canRead === true && item.canWrite === true &&
+      ['backlight', 'contrast', 'color', 'sharpness'].indexOf(id) !== -1 &&
+      data.context && validR3Revision(data.context.revision) && validR3Revision(item.revision) &&
+      item.min === 0 && item.max === (id === 'sharpness' ? 20 : 50) && item.step === 1 &&
+      Number.isInteger(item.value) && item.value >= item.min && item.value <= item.max;
+  }
   function displaySetting(item, category, data, refresh) {
     var id = item.id || item.settingId;
     var reasons = {'read-only': 'Avläst från TV:n', 'context-safe-writer-unavailable': 'Ändras i TV:ns systeminställningar',
@@ -3689,10 +3703,14 @@
     var reason = reasons[item.reason || item.verification] || item.reason || item.verification || '';
     var rawMode = ['pictureMode', 'soundMode', 'colorTone'].indexOf(id) !== -1 && typeof item.value === 'number';
     var entry = control(id, item.name || item.label || id, null, rawMode ? 'Läs i Samsung' : settingValue(item.value), reason);
+    if (data.adapter === 'r3') {
+      if (canEditR3(item, id, data)) entry.action = function () { editSetting(item, category, data, refresh); };
+      return entry;
+    }
     var hasEditor = typeof item.value === 'boolean' || (item.values || item.enum || []).length ||
       (typeof item.value === 'number' && Number.isFinite(item.min) && Number.isFinite(item.max) && item.min < item.max);
     if (data.status === 'fresh' && item.canWrite && !rawMode && hasEditor && item.value != null &&
-      data.context && data.context.revision && (data.adapter !== 'r3' || typeof item.revision === 'string')) {
+      data.context && data.context.revision) {
       entry.action = function () { editSetting(item, category, data, refresh); };
     }
     return entry;
@@ -3700,7 +3718,10 @@
   function settingEditor(item, data, paint) {
     var value = item.value, desired = value, pending = false;
     var id = item.id || item.settingId;
-    var choices = (item.values || item.enum || []).map(function (choice) {
+    var r3 = data.adapter === 'r3';
+    var revision = item.revision, contextRevision = data.context.revision;
+    var min = item.min, max = item.max;
+    var choices = (r3 ? [] : (item.values || item.enum || [])).map(function (choice) {
       return typeof choice === 'object' ? choice.value : choice;
     });
     var discrete = typeof value === 'boolean' || choices.length > 0;
@@ -3708,22 +3729,30 @@
       if (pending) return;
       if (typeof value === 'boolean') desired = !desired;
       else if (choices.length) desired = choices[(choices.indexOf(desired) + direction + choices.length) % choices.length];
+      else if (r3) desired = Math.min(max, Math.max(min, desired + direction));
       else desired = Math.min(item.max, Math.max(item.min, desired + (Number(item.step) || 1) * direction));
       paint(desired, '', false);
     }
     function save() {
       if (pending) return Promise.resolve(null);
       if (desired === value) return Promise.resolve({value: value, changed: false});
+      if (r3 && (!Number.isInteger(desired) || desired < min || desired > max)) {
+        return Promise.reject(new Error('readback'));
+      }
       pending = true;
       paint(desired, 'Sparar …', true);
-      var operation = data.adapter === 'r3' ?
-        vetro('/corevo/r3/settings', {id: id, value: desired, revision: item.revision}) :
+      var operation = r3 ?
+        vetro('/corevo/r3/settings', {id: id, value: desired, revision: revision}) :
         stateCommand('setting', {settingId: id, value: desired, expected: value,
           contextRevision: data.context.revision, settingRevision: item.revision});
       return operation.then(function (result) {
-        if (result.status !== 'verified' || result.value !== desired) throw new Error(result.status || 'readback');
-        if ((data.adapter === 'r3' && (!result.context || typeof result.revision !== 'string')) ||
-            (result.context && result.context.revision !== data.context.revision)) throw new Error('context');
+        if (!result || result.status !== 'verified' || result.value !== desired) {
+          throw new Error(result && result.status !== 'verified' && result.status || 'readback');
+        }
+        if (r3) {
+          if (result.previous !== value || !validR3Revision(result.revision)) throw new Error('readback');
+          if (!result.context || result.context.revision !== contextRevision) throw new Error('context');
+        } else if (result.context && result.context.revision !== data.context.revision) throw new Error('context');
         item.value = result.value;
         if (typeof result.revision === 'string') item.revision = result.revision;
         return Object.assign({}, result, {before: value});

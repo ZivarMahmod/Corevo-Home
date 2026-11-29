@@ -8,7 +8,7 @@ const report=require('../service/diagnostic-report');
   platform:()=>({...poison,mode:'tv-integration',running:true,agent:{connected:true,uid:0,pid:123,identity:secret},self:{node:'v12.4.0',pid:123}}),
   device:()=>({...poison,model:'QE50Q80A',firmware:'T-NKM2DEUC-2301.1',realModel:'192.0.2.10'}),
   inventory:()=>({...poison,apps:[{...poison,name:secret,author:secret,appId:'com.samsung.tv.acr',packageId:'com.samsung.tv.acr-service',version:'1.0',disabled:true,onboot:false,dependencies:[{packageId:'org.tizen.test',version:'1.0',token:secret}]}]}),
-  settings:()=>({items:[{id:'pictureMode',value:65538,writable:false,error:secret},{id:'backlight',value:secret},{id:'password',value:secret}]}),
+  settings:()=>({items:[{id:'pictureMode',value:65538,writable:true,access:'verified',error:secret},{id:'hdr',value:0,access:'state'},{id:'backlight',value:secret},{id:'password',value:secret}]}),
   monitor:()=>({...poison,cpu:{percent:4},memory:{totalBytes:1024},telemetry:{hostname:secret,soctemp_c:42},processes:[{...poison,pid:123,ppid:456,name:'acr-service',appId:'com.samsung.tv.acr',cmdline:secret,cpuPercent:2,rssBytes:42}]}),
   network:()=>({services:[{name:secret,mac:secret,ipv4:{Address:secret,Method:'dhcp'},nameserversConfigured:['192.0.2.53']}]}),
   mqtt:()=>({...poison,state:'connected',connected:true,identity:secret,events:[secret],subscriptions:[secret],sent:5}),
@@ -30,7 +30,11 @@ const report=require('../service/diagnostic-report');
  assert.equal(d.sections.platform.data.persistence,'unknown');
  assert.equal(d.sections.inventory.data.apps[0].disabled,true);
  assert.equal(d.sections.settings.data.items[0].value,65538);
- assert.equal(d.sections.settings.data.items.length,2);
+ assert.equal(d.sections.settings.data.items.length,3);
+ assert.equal(d.sections.settings.data.items[0].access,'read-only');
+ assert.equal(d.sections.settings.data.items[0].writable,false);
+ assert.equal(d.sections.settings.data.items[1].access,'state');
+ assert(!text.includes('implemented'));
  assert.equal(d.sections.monitor.data.telemetry.soctemp_c,42);
  assert.equal(d.sections.startup.data.services[0].bootState,'disabled');
  assert.equal(d.sections.serviceApis.data.tizenObject,false);
