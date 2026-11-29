@@ -53,7 +53,7 @@ def copy_component(build, destination, names, source_resources=None):
     return [relative.as_posix() for relative, _ in selected]
 
 
-def build_native(dotnet="dotnet", home_only=False, root=ROOT):
+def build_native(dotnet="dotnet", home_only=True, root=ROOT):
     root = Path(root)
     projects = [] if home_only else [
         ("Vetro-kallkod/app/native/TvState.csproj", "Vetro-kallkod/app/native",
@@ -76,7 +76,12 @@ def build_native(dotnet="dotnet", home_only=False, root=ROOT):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dotnet", default="dotnet", help="Installed .NET SDK executable")
-    parser.add_argument("--home-only", action="store_true", help="Build only the Corevo native selector/input component")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--home-only", dest="home_only", action="store_true",
+                      help="Build the Corevo native selector/input component only (default)")
+    mode.add_argument("--legacy-vetro", dest="home_only", action="store_false",
+                      help="Advanced build of native projects for the historical full Vetro source path")
+    parser.set_defaults(home_only=True)
     args = parser.parse_args()
     result = build_native(args.dotnet, args.home_only)
     for component, files in result.items():

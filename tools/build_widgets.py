@@ -9,6 +9,15 @@ from xml.etree import ElementTree as ET
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+HOME_INPUTS = (
+    "OSM-LICENSE.txt", "Outfit-OFL.txt", "SunCalc-LICENSE.txt",
+    "ambient-archipelago.svg", "ambient-aurora.svg", "ambient-desert.svg",
+    "app-icon.png", "app.js", "asset-provenance.json", "backgrounds.svg",
+    "bus-gps.js", "config.xml", "corevo-symbol.svg", "daylight.js",
+    "garage-config.js", "index.html", "kvarteret.js", "monitor-adapter.js",
+    "naromrade-data.js", "naromrade-engine.js", "outfit.woff2", "qrcode.js",
+    "quick-home.js", "style.css", "transit.js",
+)
 
 
 def digest(data):
@@ -45,22 +54,10 @@ def inspect_widget(path):
                 "payload": {name: digest(archive.read(name)) for name in sorted(names)}}
 
 
-def build(destination, home_config_from=None, home_only=False, source_revision=None):
+def build(destination, home_config_from=None, home_only=True, source_revision=None):
     destination = Path(destination)
     launcher = ROOT / "Corevo-Home-R2/source/home/launcher"
-    expected = widget_identity((launcher / "config.xml").read_bytes())
-    if expected["appId"] != "GarageHome.launcher" or expected["packageId"] != "GarageHome" or not re.fullmatch(
-            r"[0-9]+\.[0-9]+\.[0-9]+", expected["version"] or ""):
-        raise ValueError("Home manifest does not match the R6 build")
     files = {}
-    allowed = {".html", ".css", ".js", ".svg", ".png", ".woff2", ".txt", ".xml"}
-    for path in sorted(launcher.iterdir()):
-        if path.name == "preview-apps.js" or path.name.endswith((".test.js", ".test.cjs")):
-            continue
-        if path.is_file() and not path.is_symlink() and (path.suffix in allowed or path.name == "asset-provenance.json"):
-            files[path.name] = path.read_bytes()
-            if path.suffix == ".js":
-                subprocess.run(["node", "--check", str(path)], check=True, capture_output=True)
     if home_config_from is not None:
         with zipfile.ZipFile(home_config_from) as installed:
             if (widget_identity(installed.read("config.xml"))["appId"] != "GarageHome.launcher"
@@ -68,10 +65,18 @@ def build(destination, home_config_from=None, home_only=False, source_revision=N
                     or installed.getinfo("garage-config.js").file_size > 65536):
                 raise ValueError("The configuration donor must be a signed GarageHome WGT")
             files["garage-config.js"] = installed.read("garage-config.js")
-    for required in ["garage-config.js", "index.html", "app.js", "style.css", "monitor-adapter.js",
-                     "quick-home.js", "naromrade-data.js", "naromrade-engine.js", "kvarteret.js", "transit.js", "bus-gps.js", "OSM-LICENSE.txt", "daylight.js", "SunCalc-LICENSE.txt"]:
-        if required not in files:
-            raise ValueError("Required Home input missing: " + required)
+    for name in HOME_INPUTS:
+        if name not in files:
+            path = launcher / name
+            if path.is_symlink() or not path.is_file():
+                raise ValueError("Required Home input missing or not a regular file: " + name)
+            files[name] = path.read_bytes()
+        if name.endswith(".js"):
+            subprocess.run(["node", "--check"], input=files[name], check=True, capture_output=True)
+    expected = widget_identity(files["config.xml"])
+    if expected["appId"] != "GarageHome.launcher" or expected["packageId"] != "GarageHome" or not re.fullmatch(
+            r"[0-9]+\.[0-9]+\.[0-9]+", expected["version"] or ""):
+        raise ValueError("Invalid Home manifest identity or version")
     preview_tag = b'<script src="preview-apps.js"></script>'
     if files["index.html"].count(preview_tag) != 1:
         raise ValueError("The Home preview fixture entry point changed")
@@ -95,7 +100,7 @@ def build(destination, home_config_from=None, home_only=False, source_revision=N
     vetro_root = ROOT / "Vetro-kallkod/app"
     for native in ["native/TvState.dll", "native/dock/tvlauncher-dotnet.dll"]:
         if not (vetro_root / native).is_file():
-            raise ValueError("Native Vetro input missing; run tools/build_native.py: " + native)
+            raise ValueError("Native Vetro input missing; run tools/build_native.py --legacy-vetro: " + native)
     vetro = destination / "vetro-app-only-0.3.5.unsigned.wgt"
     script = "const b=require('./build.cjs'),fs=require('fs'); fs.writeFileSync(process.argv[1],b.zip(b.collectFiles()));"
     subprocess.run(["node", "-e", script, str(vetro.absolute())], cwd=vetro_root, check=True)
@@ -104,9 +109,11 @@ def build(destination, home_config_from=None, home_only=False, source_revision=N
         raise ValueError("Unexpected Vetro identity")
     info["integration"] = "app-only; TV root adapter/runtime and existing Samsung author signing remain operator prerequisites"
     artifacts.append(info)
-    manifest = {"revision": "R6-rc.1", "releaseStatus": "test-candidate", "packages": artifacts,
+    manifest = {"releaseStatus": "test-candidate", "packages": artifacts,
                 "physicalInstallationPerformed": False,
                 "signing": "No Samsung private keys in this delivery. Use the original author identity for an in-place Home upgrade."}
+    if source_revision is not None:
+        manifest["sourceRevision"] = head
     (destination / "tv-packages.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return manifest
 
@@ -115,7 +122,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--destination", type=Path, default=ROOT / "release")
     parser.add_argument("--home-config-from", type=Path, help="Retain garage-config.js from an approved signed Home WGT")
-    parser.add_argument("--home-only", action="store_true", help="Build just Home, with the existing Vetro runtime")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--home-only", dest="home_only", action="store_true",
+                      help="Build Home only (default)")
+    mode.add_argument("--legacy-vetro", dest="home_only", action="store_false",
+                      help="Advanced build of Home and the historical full Vetro source path")
+    parser.set_defaults(home_only=True)
     parser.add_argument("--source-revision", help="Embed the full Git revision of a clean checkout")
     args = parser.parse_args()
     result = build(args.destination, args.home_config_from, args.home_only, args.source_revision)
