@@ -504,9 +504,45 @@ $('mqttRules').onclick=function(e){var id=e.target.dataset.mqttDelete||e.target.
 $('saveMqttRule').onclick=function(){var type=$('mqttTriggerType').value,trigger={type:type,value:$('mqttTrigger').value.trim()},kind=$('mqttActionType').value;if(type==='mqtt'&&$('mqttMatch').value)trigger.payload=$('mqttMatch').value;var action=kind==='launch'?{type:kind,appId:$('mqttTarget').value}:kind==='key'?{type:kind,key:$('mqttKey').value}:{type:kind,topic:$('mqttOutput').value.trim(),payload:$('mqttPayload').value};var next=rules.concat([{id:'rule_'+Date.now(),enabled:true,trigger:trigger,actions:[action]}]);return saveRuleSet(next,'Add rule',this)};
 setInterval(function(){if(currentPanel==='mqtt'&&!document.hidden)loadMqtt()},3000);
 var tvSettingsData=null,settingBusy=false,settingsSection='picture',catalogData=null,catalogValues={},catalogError=null,privacyData=null,hbbtvData=null,privacyError=null;
+var pictureSettings=null,pictureGeneration=0,pictureStatus='',legacySettingsError='';
+var picturePath='/corevo/r3/settings',pictureMax={backlight:50,contrast:50,sharpness:20,color:50};
+var pictureReadOnly={
+ 'foreground-overlay':'Close the open TV dialog and refresh before editing.',
+ 'context-safe-writer-unavailable':'This TV has no verified write capability for the current picture settings.',
+ 'read-only':'Read-only observation'
+};
+function validPictureRevision(value){return typeof value==='string'&&/^[a-f0-9]{32}$/.test(value);}
+function settingsApi(path,body){return new Promise(function(resolve,reject){
+ var timer=setTimeout(function(){reject(Error('Settings request timed out'));},15000);
+ api(path,body).then(function(data){clearTimeout(timer);resolve(data);},function(error){clearTimeout(timer);reject(error);});
+});}
+function pictureRow(id){
+ if(!pictureSettings)return null;
+ var matches=pictureSettings.items.filter(function(row){return row.id===id;});
+ return matches.length===1?matches[0]:null;
+}
+function editablePicture(id){
+ if(!pictureSettings||pictureSettings.status!=='fresh'||!pictureSettings.context||pictureSettings.context.partialAppId||
+    !validPictureRevision(pictureSettings.context.revision)||!Object.prototype.hasOwnProperty.call(pictureMax,id))return null;
+ var row=pictureRow(id);
+ return row&&row.canRead===true&&row.canWrite===true&&validPictureRevision(row.revision)&&
+  Number.isInteger(row.value)&&row.min===0&&row.max===pictureMax[id]&&row.step===1&&row.value>=row.min&&row.value<=row.max?row:null;
+}
+function displayedSetting(x){
+ if(!pictureSettings||x.group==='audio')return x;
+ var row=pictureRow(x.id);
+ if(!row&&!Object.prototype.hasOwnProperty.call(pictureMax,x.id))return x;
+ var readable=row&&row.canRead===true&&Number.isInteger(row.value);
+ return Object.assign({},x,{value:readable?row.value:null,error:null,
+  readOnlyReason:readable?(pictureReadOnly[row.reason]||'Read-only observation'):'Picture value unavailable'});
+}
 function settingDisplay(x){return x.error?'Unavailable':x.value==null?'Unknown':x.boolean?(x.value?'On':'Off'):x.options&&x.options[x.value]?x.options[x.value]:x.coded?'Code '+x.value:x.value;}
-function settingNote(x){return (x.hint?'<div class="muted">'+esc(x.hint)+'</div>':'')+(x.access==='firmware'?'<div class="muted">Confirmed by this TV; not yet tested by the maintainer.</div>':'');}
-function settingEdit(x){if(!x.writable)return '<span class="muted">'+esc(x.error||x.readOnlyReason||'Write not tested')+'</span>';if(x.options)return '<select id="setting-'+x.id+'" aria-label="'+esc(x.label)+'">'+x.options.map(function(o,i){return '<option value="'+i+'" '+(x.value===i?'selected':'')+'>'+esc(o)+'</option>';}).join('')+'</select><button data-setting="'+x.id+'" '+(settingBusy?'disabled':'')+'>Save</button>'+settingNote(x);if(x.boolean)return '<select id="setting-'+x.id+'" aria-label="'+esc(x.label)+'"><option value="0" '+(x.value===0?'selected':'')+'>Off</option><option value="1" '+(x.value===1?'selected':'')+'>On</option></select><button data-setting="'+x.id+'" '+(settingBusy?'disabled':'')+'>Save</button>'+settingNote(x);return '<input type="number" id="setting-'+x.id+'" aria-label="'+esc(x.label)+'" min="'+x.min+'" max="'+x.max+'" step="1" value="'+x.value+'"><button data-setting="'+x.id+'" '+(settingBusy?'disabled':'')+'>Save</button>'+settingNote(x);}
+function settingEdit(x){
+ var row=!settingBusy&&x.group==='picture'&&editablePicture(x.id);
+ var note=x.hint?'<div class="muted">'+esc(x.hint)+'</div>':'';
+ if(!row)return '<span class="muted">'+esc(x.error||x.readOnlyReason||'Read-only')+'</span>'+note;
+ return '<input type="number" id="setting-'+row.id+'" aria-label="'+esc(x.label)+'" min="'+row.min+'" max="'+row.max+'" step="'+row.step+'" value="'+row.value+'"><button data-setting="'+row.id+'">Save</button>'+note;
+}
 function settingsList(pairs,q){return '<dl>'+pairs.filter(function(p){return !q||(p[0]+' '+(p[1]==null?'':p[1])).toLowerCase().indexOf(q)>=0}).map(function(p){return '<dt>'+esc(p[0])+'</dt><dd>'+esc(p[1]==null||p[1]===''?'Unknown':p[1])+'</dd>'}).join('')+'</dl>';}
 function renderNetworkSettings(n,q){var a=n.active||{},v4=a.ipv4||{},v6=a.ipv6||{},v6c=a.ipv6Configured||{},type={ethernet:'Ethernet · wired',wifi:'Wi-Fi'},state={ready:'Connected',online:'Connected · Internet checked by ConnMan',idle:'Disconnected',association:'Associating',configuration:'Configuring',failure:'Error',disconnect:'Disconnected'},method={dhcp:'Automatic · DHCP',manual:'Manual',auto:'Automatic',off:'Off'};
 function dnsNames(list){return (list||[]).map(function(x){return x==='ipv4.dhcp'?'From IPv4 DHCP':x==='ipv6.unknown'?'IPv6 origin not reported':x;}).join(' · ');}
@@ -516,17 +552,46 @@ var cards='<div class="panel"><h2>Active connection</h2>'+settingsList(pairs,q)+
 var interfaces=(n.interfaces||[]).filter(function(i){return !q||(i.name+' '+i.mac+' '+i.state+' '+i.addresses.map(function(x){return x.address}).join(' ')).toLowerCase().indexOf(q)>=0;});
 if(interfaces.length)cards+='<div class="panel"><h2>Available interfaces</h2><div class="table-wrap settings-table"><table><thead><tr><th>Interface</th><th>Connection</th><th>MAC</th><th>Addresses</th></tr></thead><tbody>'+interfaces.map(function(i){return '<tr><td>'+esc(i.name)+(i.name===a.interface?' · active':'')+'</td><td>'+esc({UP:'On',DOWN:'Disconnected',DORMANT:'Waiting',UNKNOWN:'Unknown'}[i.state]||i.state)+'</td><td>'+esc(i.mac)+'</td><td>'+i.addresses.map(function(x){return esc(x.address)+' <span class="muted">'+esc(x.scope)+'</span>';}).join('<br>')+'</td></tr>';}).join('')+'</tbody></table></div><p class="notice">Network passwords are not read.</p></div>';
 return cards;}
-function renderTVSettings(){if(settingsSection==='privacy'){renderPrivacy();return;}if(settingsSection==='catalog'){renderCatalog();return;}if(!tvSettingsData)return;var d=tvSettingsData,q=$('settingSearch').value.toLowerCase().trim(),names={picture:'Picture',audio:'Audio',advanced:'Advanced picture'},html='';
-Object.keys(names).forEach(function(g){if(!q&&settingsSection!==g)return;var rows=d.items.filter(function(x){return x.group===g&&(!q||(x.label+' '+names[g]).toLowerCase().indexOf(q)>=0);});if(!rows.length)return;html+='<div class="panel"><h2>'+names[g]+'</h2><div class="table-wrap settings-table"><table><thead><tr><th>Setting</th><th>Value</th><th>Edit</th></tr></thead><tbody>'+rows.map(function(x){return '<tr><td>'+esc(x.label)+'</td><td>'+esc(settingDisplay(x))+'</td><td>'+settingEdit(x)+'</td></tr>';}).join('')+'</tbody></table></div></div>';});
+function renderTVSettings(){if(settingsSection==='privacy'){renderPrivacy();return;}if(settingsSection==='catalog'){renderCatalog();return;}if(!tvSettingsData){$('settingStatus').textContent=legacySettingsError||pictureStatus;return;}var d=tvSettingsData,q=$('settingSearch').value.toLowerCase().trim(),names={picture:'Picture',audio:'Audio',advanced:'Advanced picture'},html='';
+Object.keys(names).forEach(function(g){if(!q&&settingsSection!==g)return;var rows=d.items.filter(function(x){return x.group===g&&(!q||(x.label+' '+names[g]).toLowerCase().indexOf(q)>=0);});if(!rows.length)return;html+='<div class="panel"><h2>'+names[g]+'</h2><div class="table-wrap settings-table"><table><thead><tr><th>Setting</th><th>Value</th><th>Edit</th></tr></thead><tbody>'+rows.map(function(x){var shown=displayedSetting(x);return '<tr><td>'+esc(shown.label)+'</td><td>'+esc(settingDisplay(shown))+'</td><td>'+settingEdit(shown)+'</td></tr>';}).join('')+'</tbody></table></div></div>';});
 if(settingsSection==='audio'&&!q)html+='<div class="panel"><h2>Volume and mute</h2><div class="row"><button data-audio-key="XF86AudioLowerVolume">Volume −</button><button data-audio-key="XF86AudioRaiseVolume">Volume +</button><button data-audio-key="XF86AudioMute">Toggle mute</button></div><p class="notice">Sends native volume keys; the current level is not shown.</p></div>';
 if(settingsSection==='network'&&!q||q){html+=renderNetworkSettings(d.network||{},/^(network)$/.test(q)?'':q);}
 if(!q&&settingsSection==='sources'||q&&/input|source|hdmi/.test(q))html+='<div class="panel"><h2>Inputs · TV / HDMI</h2><p class="notice">TV and HDMI input selection is not available yet.</p></div>';
 if(!q&&settingsSection==='device'||q&&/model|firmware|region|smart hub/.test(q)){var labels={model:'Series',realModel:'Model',firmware:'Firmware',modelCode:'Model code',localSet:'Region',smartHubServer:'Smart Hub server'};html+='<div class="panel"><h2>TV information</h2>'+settingsList(Object.keys(d.device||{}).map(function(k){return [labels[k]||k,d.device[k]];}),q)+'</div>';}
 $('settingGroups').innerHTML=html||'<p class="empty">No matching settings.</p>';if($('settingsToDns'))$('settingsToDns').onclick=function(){switchPanel('dns')};
-$('settingStatus').textContent=d.error||('Read at '+new Date(d.ts).toLocaleTimeString('en-GB')+' · '+d.items.length+' values · '+d.items.filter(function(x){return x.writable}).length+' editable. '+d.scope);}
+$('settingStatus').textContent=[legacySettingsError||d.error||('Read at '+new Date(d.ts).toLocaleTimeString('en-GB')+' · '+d.items.length+' values. '+(d.scope||'')),pictureStatus].filter(Boolean).join(' ');}
 document.querySelectorAll('[data-settings-mode]').forEach(function(b){b.onclick=function(){settingsSection=b.dataset.settingsMode;$('settingSearch').value='';document.querySelectorAll('[data-settings-mode]').forEach(function(x){x.setAttribute('aria-selected',x===b?'true':'false')});if(settingsSection==='catalog')loadCatalog();else if(settingsSection==='privacy')loadPrivacy();else renderTVSettings();};});
 
-function loadTVSettings(strict){if(!strict&&settingsSection==='privacy')return loadPrivacy();if(!strict&&settingsSection==='catalog')return loadCatalog();return api('/tv-settings').then(function(d){if(strict&&d.error)throw Error(d.error);tvSettingsData=d;renderTVSettings();return d}).catch(function(e){$('settingStatus').textContent=e.message;if(strict)throw e})}
+function loadTVSettings(strict){
+ if(!strict&&settingsSection==='privacy')return loadPrivacy();
+ if(!strict&&settingsSection==='catalog')return loadCatalog();
+ if(settingBusy&&!strict)return Promise.resolve();
+ var generation=++pictureGeneration;
+ pictureSettings=null;pictureStatus='Reading picture settings…';legacySettingsError='';renderTVSettings();
+ var picture=settingsApi(picturePath+'?category=picture').then(function(d){
+  if(!d||(d.status!=='fresh'&&d.status!=='unknown')||!Array.isArray(d.items)||
+     d.items.some(function(row){return !row||typeof row.id!=='string';})||
+     d.context!=null&&!validPictureRevision(d.context.revision))throw Error('Picture settings response is invalid');
+  return d;
+ }).then(function(d){return {data:d};},function(e){return {error:e.message};});
+ var legacy=settingsApi('/tv-settings').then(function(d){
+  if(!d||!Array.isArray(d.items))throw Error('TV settings response is invalid');
+  if(generation===pictureGeneration){tvSettingsData=d;legacySettingsError=d.error||'';renderTVSettings();}
+  return d.error||null;
+ }).catch(function(e){
+  if(generation===pictureGeneration){legacySettingsError=e.message;renderTVSettings();}
+  return e.message;
+ });
+ return Promise.all([legacy,picture]).then(function(results){
+  if(generation!==pictureGeneration)return;
+  pictureSettings=results[1].data||null;
+  var error=results[1].error;
+  pictureStatus=error?'Picture editing unavailable: '+error+'. Refresh to try again.':
+   pictureSettings.status!=='fresh'||!pictureSettings.context?'Picture context unavailable. Refresh to try again.':'';
+  renderTVSettings();
+  if(strict&&(results[0]||error||pictureStatus))throw Error(results[0]||error||pictureStatus);
+ });
+}
 $('settingSearch').oninput=renderTVSettings;$('refreshSettings').onclick=function(){return loadTVSettings()};
 function loadPrivacy(strict){privacyError=null;return Promise.all([api('/privacy'),api('/hbbtv')]).then(function(d){privacyData=d[0];hbbtvData=d[1];renderPrivacy();renderQuick();}).catch(function(e){privacyError=e.message;renderPrivacy();if(strict)throw e;});}
 function renderPrivacy(){if(settingsSection!=='privacy')return;function word(v,yesText,noText){return v==null?'Unknown':v?yesText:noText;}$('settingStatus').textContent=privacyError||'Privacy state from the TV. Consents are read-only.';if(!privacyData){$('settingGroups').textContent=privacyError||'Reading privacy state…';return;}var d=privacyData,h=hbbtvData||{},pairs=[['HbbTV app',word(d.hbbtv.appRunning,'Running','Not running')],['HbbTV stored value',h.value],['Saved previous value',h.restoreValue],['Do Not Track value',d.doNotTrack],['ACR recognition',d.acr.recognitionStatus],['Advertising ID',word(d.adId.psidPresent,'Present','Not present')],['TV Plus consent',word(d.tvPlusConsent,'Given','Not given')]];$('settingGroups').innerHTML='<div class="panel"><h2>Privacy and HbbTV</h2>'+(h.value!=null?hbbtvSwitch(h):'')+settingsList(pairs,'')+'<p class="notice">Saves the current value and reloads HbbTV. Check the red button on the TV afterwards.</p></div><div class="panel"><h2>Reported consents</h2>'+(d.agreementsAvailable===true?settingsList((d.agreements||[]).map(function(x){return [x.id,yes(x.agreed)];}),''):'<p>Consent state unavailable.</p>')+'<p class="notice">Consent changes have not been tested. '+esc(d.scope)+'</p></div>';}
@@ -534,7 +599,28 @@ function loadCatalog(){catalogError=null;return api('/tv-menu').then(function(d)
 function renderCatalog(){if(settingsSection!=='catalog')return;var q=$('settingSearch').value.toLowerCase().trim();$('settingStatus').textContent=catalogError||'Storage keys and provider controls use different access methods.';if(!catalogData){$('settingGroups').textContent=catalogError||'Reading catalog…';return;}var rows=catalogData.items.filter(function(x){return !q||(x.id+' '+x.group+' '+x.vconfKey+' '+x.provider).toLowerCase().indexOf(q)>=0;});$('settingGroups').innerHTML='<div class="panel"><h2>TV catalog · '+rows.length+' entries</h2><p class="notice">Some entries open TV panels or need a provider. Values are read one at a time; the effect of writes is untested.</p><div class="table-wrap settings-table"><table><thead><tr><th>Entry / group</th><th>Value / state</th><th>Source / access</th></tr></thead><tbody>'+rows.map(function(x){var v=catalogValues[x.id],status=v&&v.status||x.readStatus,readable=x.readable!==false&&status!=='storage-missing',label=v&&v.error?'Read failed: '+v.error:status==='provider-required'?(x.capability==='tv-panel'?'TV panel; availability not tested':'Requires a TV provider'):status==='storage-missing'?'Not available in storage':v&&v.value!=null?v.value:'Not read',access=x.capability==='tv-panel'?'TV panel; opening from Vetro not implemented':status==='provider-required'?'Provider access not implemented':status==='storage-missing'?'Storage key missing; runtime access not tested':(status==='storage-readable'?'Storage readable':'Storage read not tested')+' · Effect on TV not tested';return '<tr><td>'+esc(x.id)+'<br><span class="muted">'+esc(x.group||'Group not declared')+'</span></td><td>'+esc(label)+(readable?' <button data-catalog-id="'+esc(x.id)+'">Read value</button>':'')+'</td><td>'+esc(x.vconfKey)+'<br><span class="muted">'+esc(x.provider||'Provider not declared')+' · '+access+(x.danger?' · Protected setting':'')+'</span></td></tr>';}).join('')+'</tbody></table></div></div>';}
 
 $('settingGroups').onchange=function(e){if(e.target.dataset&&e.target.dataset.hbbtvSwitch!=null)return setHbbtv(e.target.checked);};
-$('settingGroups').onclick=function(e){var c=e.target.closest('[data-catalog-id]');if(c){c.disabled=true;var id=c.dataset.catalogId;api('/tv-menu?id='+encodeURIComponent(id)).then(function(d){catalogValues[id]=d;}).catch(function(e){catalogValues[id]={error:e.message};}).finally(renderCatalog);return;}var audio=e.target.closest('[data-audio-key]');if(audio){k(audio.dataset.audioKey);return;}var b=e.target.closest('[data-setting]');if(!b||settingBusy)return;var x=tvSettingsData.items.find(function(x){return x.id===b.dataset.setting}),v=Number($('setting-'+x.id).value);if(!$('setting-'+x.id).value.trim()||!Number.isInteger(v)||v<x.min||v>x.max){say('Allowed value: '+x.min+'–'+x.max);return}settingBusy=true;return runUiOperation('settings','Change setting',x.label,b,function(mark){return api('/tv-settings',{id:x.id,value:v,expected:x.value}).then(function(d){if(d.verified!==true||d.id!==x.id||d.value!==v)throw Error('Requested value not confirmed');var message=x.label+': '+d.previous+' → '+d.value+' read back from the TV. Applies to the current source; apps and HDR may change the context.';mark(message,'Value read back');return loadTVSettings(true).then(function(){return {resultLabel:'Value read back',message:message}})});}).finally(function(){settingBusy=false;renderTVSettings()});};
+$('settingGroups').onclick=function(e){
+ var c=e.target.closest('[data-catalog-id]');if(c){c.disabled=true;var id=c.dataset.catalogId;api('/tv-menu?id='+encodeURIComponent(id)).then(function(d){catalogValues[id]=d;}).catch(function(e){catalogValues[id]={error:e.message};}).finally(renderCatalog);return;}
+ var audio=e.target.closest('[data-audio-key]');if(audio){k(audio.dataset.audioKey);return;}
+ var button=e.target.closest('[data-setting]');
+ if(!button||settingBusy||!tvSettingsData)return;
+ var row=editablePicture(button.dataset.setting),labelRow=tvSettingsData.items.find(function(item){return item.id===button.dataset.setting&&item.group==='picture';});
+ if(!row||!labelRow)return;
+ var input=$('setting-'+row.id),value=input&&Number(input.value);
+ if(!input||!input.value.trim()||!Number.isInteger(value)||value<row.min||value>row.max){say('Allowed value: '+row.min+'–'+row.max);return;}
+ var previous=row.value,contextRevision=pictureSettings.context.revision,payload={id:row.id,value:value,revision:row.revision};
+ settingBusy=true;++pictureGeneration;pictureSettings=null;pictureStatus='Refresh picture settings before editing again.';renderTVSettings();
+ return runUiOperation('settings','Change setting',labelRow.label,button,function(mark){
+  return settingsApi(picturePath,payload).then(function(d){
+   if(!d||d.status!=='verified'||d.previous!==previous||d.value!==value||!validPictureRevision(d.revision)||
+      !d.context||d.context.revision!==contextRevision)throw Error('Requested value not confirmed');
+   var message=labelRow.label+': '+(d.changed===false?'Already '+d.value+'; value read back':d.previous+' → '+d.value+' read back')+
+    ' from the TV. Applies to the current source; apps and HDR may change the context.';
+   mark(message,'Value read back');
+   return loadTVSettings(true).then(function(){return {resultLabel:'Value read back',message:message};});
+  });
+ }).finally(function(){settingBusy=false;renderTVSettings();});
+};
 // --- Quick settings: shared state with the Debloater, Domain blocking and TV settings ---
 var quickGroups=${JSON.stringify(quickGroups)},quickState=${quickStateFn.toString()};
 var quickData={dns:null,leftovers:null,leftoversError:null,hbbtvError:null,wins:null,winsError:null},quickBusy=false,quickConfirm=null,leftoverConfirm=false;

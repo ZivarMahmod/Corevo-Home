@@ -27,15 +27,20 @@ class FakeTV:
         self.connected = True
         self.ambiguous = False
         self.slow = None
+        self.context_revision = "c" * 32
+        self.setting_contexts = []
 
     async def state(self):
         return {"connected": self.connected, "model": "fixture-tv", "foreground": self.foreground, "source": -1,
-                "revision": str(self.revision), "apps": [{"id": "GarageHome.launcher", "name": "Home"}, {"id": "Test.App", "name": "Test app"}],
+                "revision": str(self.revision), "contextRevision": self.context_revision,
+                "apps": [{"id": "GarageHome.launcher", "name": "Home"}, {"id": "Test.App", "name": "Test app"}],
                 "capabilities": {"keys": ["up", "down", "left", "right", "ok", "back", "home", "vol-up", "vol-down", "play", "pause", "mute"],
                                  "launch": True, "pointer": False, "text": False, "stream": False}}
 
-    async def command(self, command):
+    async def command(self, command, *, context_revision=None):
         self.commands.append(command)
+        if command["action"] == "setting":
+            self.setting_contexts.append(context_revision)
         if self.slow:
             await self.slow.wait()
         self.revision += 1
@@ -282,6 +287,32 @@ class APITests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.tv.commands), 1)
         row = self.app["api"].store.one("SELECT status FROM operations WHERE id=?", (receipt["operationId"],))
         self.assertEqual(row["status"], "outcome_unknown")
+
+    async def test_setting_binds_internal_context_without_changing_public_epoch_or_body(self):
+        store = self.app["api"].store
+        state = (await self.call(self.owner, "GET", "/tv/state"))[1]
+        self.assertEqual(state["revision"], digest("0:" + store.epoch()))
+        self.assertEqual(state["contextRevision"], "c" * 32)
+        body = {"action": "setting", "setting": "contrast", "expected": 12, "value": 13,
+                "expectedRevision": state["revision"], "idempotencyKey": "picture-context-0001"}
+        for extra in ("contextRevision", "context_revision"):
+            code, _ = await self.call(self.owner, "POST", "/tv/command", {**body, extra: "d" * 32}, self.owner_session)
+            self.assertEqual(code, 400)
+        code, _ = await self.call(self.owner, "POST", "/tv/command", {**body, "expectedRevision": "c" * 32}, self.owner_session)
+        self.assertEqual(code, 400)
+        self.tv.context_revision = None
+        code, _ = await self.call(self.owner, "POST", "/tv/command", body, self.owner_session)
+        self.assertEqual(code, 503)
+        self.assertEqual(self.tv.commands, [])
+        self.assertEqual(store.one("SELECT count(*) AS n FROM operations")["n"], 0)
+        self.tv.context_revision = "c" * 32
+        before = store.epoch()
+        code, receipt = await self.call(self.owner, "POST", "/tv/command", body, self.owner_session)
+        self.assertEqual(code, 202)
+        self.assertEqual(self.tv.commands, [body])
+        self.assertEqual(self.tv.setting_contexts, ["c" * 32])
+        self.assertNotEqual(store.epoch(), before)
+        self.assertEqual(receipt["state"]["revision"], digest("1:" + store.epoch()))
 
     async def test_simultaneous_commands_do_not_queue_after_context_changes(self):
         state = await self.lease()

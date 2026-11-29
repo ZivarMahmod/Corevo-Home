@@ -6,7 +6,7 @@ Corevo Home can interact with privileged TV services when deliberately installed
 
 - The browser preview has no physical TV authority. It runs on loopback with sample app tiles and a restricted public-data connection policy.
 - The installed Home app can use TV-local Vetro. Native/root plugins have substantial device privileges; inspect their source and follow the explicit trust/handoff guide before enabling them.
-- The optional companion server owns authentication, roles, exact-origin/CSRF checks, control leases, target identity and operation records. Do not replace those checks with client-side menu hiding.
+- The optional companion server owns authentication, roles, exact-origin/CSRF checks, target identity and operation records. Reservations have a separate control-lease flow. Direct commands use the checks defined for that operation.
 - Development mode refuses physical TV credentials. Stable TV access requires the explicit Vetro URL, paired credential and expected fingerprint together. Pairing/configuration is separate from public preview access.
 - Keep Vetro and companion access on a trusted private network. LAN HTTP is not encrypted transport. Do not expose their ports directly to the Internet or broadly relax origin/access rules.
 

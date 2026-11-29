@@ -1,16 +1,88 @@
 """Archive-boundary tests with isolated files: no SDK, TV, signing keys or network."""
+from contextlib import redirect_stderr, redirect_stdout
+from functools import partial
 import hashlib
+from io import StringIO
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
+from tools import build_native as native_builder
 from tools.build_native import NATIVE_NAMES, copy_component
 from tools.package_native import package_native
 
 ROOT = Path(__file__).resolve().parents[1]
+LAUNCHER_PROJECT = "Vetro-kallkod/dock/Launcher.csproj"
+TV_STATE_PROJECT = "Vetro-kallkod/app/native/TvState.csproj"
+
+
+class NativeBuildModes(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory(prefix="corevo-native-build-test-")
+        self.addCleanup(scratch.cleanup)
+        self.root = Path(scratch.name)
+        self.projects = []
+        self.enterContext(patch.object(native_builder.subprocess, "run", side_effect=self.build_stub))
+        launcher_resources = self.root / "Vetro-kallkod/dock/res"
+        launcher_resources.mkdir(parents=True)
+        (launcher_resources / "inputs.tsv").write_text("Synthetic fixture")
+
+    def build_stub(self, args, *, check):
+        self.assertTrue(check)
+        self.assertEqual(args[:2], ["fixture-dotnet", "build"])
+        source = Path(args[2])
+        project = source.relative_to(self.root).as_posix()
+        self.projects.append(project)
+        output = source.parent / "bin/Release/netcoreapp3.1"
+        output.mkdir(parents=True, exist_ok=True)
+        if project == LAUNCHER_PROJECT:
+            names = NATIVE_NAMES
+            (output / "res").mkdir(exist_ok=True)
+            (output / "res/inputs.tsv").write_bytes((source.parent / "res/inputs.tsv").read_bytes())
+        else:
+            self.assertEqual(project, TV_STATE_PROJECT)
+            names = ("TvState.dll", "TvState.deps.json", "TvState.runtimeconfig.json")
+        for name in names:
+            (output / name).write_bytes(b"fixture")
+
+    def cli(self, *args):
+        build = partial(native_builder.build_native, root=self.root)
+        with (patch.object(native_builder, "build_native", build),
+              patch.object(sys, "argv", ["build_native.py", "--dotnet", "fixture-dotnet", *args]),
+              redirect_stdout(StringIO())):
+            native_builder.main()
+
+    def test_default_and_compatibility_flag_build_only_native_home(self):
+        for flags in [(), ("--home-only",)]:
+            with self.subTest(flags=flags):
+                self.projects.clear()
+                self.cli(*flags)
+                self.assertEqual(self.projects, [LAUNCHER_PROJECT])
+                self.assertFalse((self.root / "Vetro-kallkod/app/native/TvState.dll").exists())
+        self.projects.clear()
+        result = native_builder.build_native("fixture-dotnet", root=self.root)
+        self.assertEqual(self.projects, [LAUNCHER_PROJECT])
+        self.assertEqual(set(result), {"Vetro-kallkod/app/native/dock"})
+
+    def test_explicit_legacy_mode_also_builds_tv_state(self):
+        self.cli("--legacy-vetro")
+        self.assertEqual(self.projects, [TV_STATE_PROJECT, LAUNCHER_PROJECT])
+        self.assertTrue((self.root / "Vetro-kallkod/app/native/TvState.dll").is_file())
+        self.assertTrue((self.root / "Vetro-kallkod/app/native/dock/res/inputs.tsv").is_file())
+
+    def test_conflicting_modes_fail_before_building(self):
+        stderr = StringIO()
+        with self.assertRaises(SystemExit) as error, redirect_stderr(stderr):
+            self.cli("--home-only", "--legacy-vetro")
+        self.assertEqual(error.exception.code, 2)
+        self.assertIn("not allowed with argument", stderr.getvalue())
+        self.assertEqual(self.projects, [])
+        self.assertFalse((self.root / "Vetro-kallkod/app/native").exists())
 
 
 class NativePackaging(unittest.TestCase):

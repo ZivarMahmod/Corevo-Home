@@ -43,4 +43,6 @@ There is **no `deviceProfile` field in Home's local configuration or wizard**. A
 
 The implementation owner is `Vetro-kallkod/app/service/corevo-r3-settings.js`. Its tests in `Vetro-kallkod/app/tests/corevo-r3-settings.test.cjs` import that same service module. R4 target metadata must remain neutral when actual identity is unknown; it must not present the reference model as the connected device.
 
+Home, the Vetro dashboard and the companion pair the setting's revision with the context observed for that read. They require verified readback for the submitted value and matching context. Legacy TV settings remain available for read-only observations.
+
 For installation and other optional components see [INSTALL.md](INSTALL.md), [FEATURES.md](FEATURES.md) and [AI-INSTALLER.md](AI-INSTALLER.md).

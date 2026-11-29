@@ -22,7 +22,7 @@ npm test
 npm run test:home:browser
 ```
 
-The Home tests include a real Canvas/browser check, so install Chromium before `npm test`. On Linux, use `npx playwright install --with-deps chromium` when system dependencies are also needed. Tests use isolated origins and controlled inputs; they do not establish that the real remote, hardware panels or lamps work.
+`npm test` includes the Canvas test in `naromrade-live.test.cjs`. `npm run test:home:browser` exercises the integrated Home UI in Chromium. Install Chromium before either command. On Linux, use `npx playwright install --with-deps chromium` when system dependencies are also needed. The tests use isolated origins and controlled inputs.
 
 On Windows run `npm run test:home` and `npm run test:home:browser` for the portable launcher. The plugin supervision fixture uses TV/POSIX paths and runs in the Linux CI job. The private publisher-policy permission test is POSIX-only; ordinary public audits, setup and WGT builds run on both operating systems.
 
@@ -46,7 +46,9 @@ npm run build
 python3 tools/build_player.py --destination dist
 ```
 
-Home and optional Player outputs are **unsigned** WGTs. They contain no desktop sample-entry script, private profile, channels or signing keys. Build and install are separate operations.
+`python3 tools/build_widgets.py --destination dist` builds Home by default. `--home-only` explicitly selects the same path. The builder defines the Home payload in one explicit input list and checks that required files exist. The advanced `--legacy-vetro` path requires the corresponding native inputs and also builds the historical Vetro artifacts and catalog. Choose at most one of the two flags.
+
+Home and optional Player outputs are **unsigned** WGTs. The Home widget carries the launcher and its declared runtime assets and notices. Vetro service/dashboard and companion updates have separate deployment paths.
 
 For an auditable committed release, use the full clean HEAD:
 
@@ -69,11 +71,11 @@ The default model is wholly fictional and is regenerated offline from `map-sourc
 With a suitable installed .NET SDK and targeting support:
 
 ```sh
-python3 tools/build_native.py --home-only
+python3 tools/build_native.py
 python3 tools/package_native.py --destination dist
 ```
 
-The optional native runtime target is `netcoreapp3.1`, for the compatible legacy Tizen runtime. It is not required for a browser preview or ordinary launcher installation. A current SDK building it does not upgrade that old TV runtime; check the target device and the SDK's out-of-support warnings. The package helper copies an explicit runtime/resource set and license notices, creates hashes, and builds the separate text plugin. It does not install, enable trust or replace Vetro. Read [INSTALL-NATIVE.md](INSTALL-NATIVE.md) before staging anything on a TV. Do not ship host executables, debug symbols, development runtime configuration or private certificates.
+The optional native build defaults to the Home selector. `--home-only` explicitly selects it and `--legacy-vetro` also builds the historical TV-state component. The runtime target is `netcoreapp3.1` for compatible Tizen devices. The package helper copies an explicit runtime/resource set and license notices, creates hashes, and builds the separate text plugin. Read [INSTALL-NATIVE.md](INSTALL-NATIVE.md) for compatibility, trust and device installation.
 
 ## Release checks
 

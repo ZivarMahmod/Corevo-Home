@@ -71,7 +71,7 @@ npm run build
 
 Output: **dist/corevo-home-1.14.0.unsigned.wgt**. Identity: `GarageHome.launcher` / `GarageHome`. This command neither signs nor installs.
 
-Release builders can use `tools/build_widgets.py --home-only --destination dist --source-revision FULL_COMMIT` for a clean matching reviewed commit. Do not publish a personalized build as a neutral release or include ignored owner settings in a source archive.
+The widget builder defaults to Home. Release builders can use `tools/build_widgets.py --destination dist --source-revision FULL_COMMIT` for a clean matching reviewed commit. The optional historical Vetro build uses `--legacy-vetro` and its own native inputs. Do not publish a personalized build as a neutral release or include ignored owner settings in a source archive.
 
 ## 6. Prepare your TV and signing identity
 

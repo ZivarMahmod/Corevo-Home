@@ -13,7 +13,9 @@ Corevo Home is a Tizen web launcher derived from Garage Home. Its launcher, opti
 | `bus-gps.js`, `transit.js` | Explicitly configured provider clients; no default geographic data |
 | `daylight.js` | Solar calculation using optional configured coordinates |
 | `quick-home.js`, `monitor-adapter.js` | Quick selection and read-only legacy runtime observations; app policy stays in `app.js` |
-| `Vetro-kallkod/app/service/corevo-r3-settings.js`, `r4-*.js`, `resources.js` | Canonical TV service settings, operations and resource modules; tests import these production files |
+| `Vetro-kallkod/app/service/corevo-r3-settings.js` | Bounded, context-bound firmware picture settings and verified readback |
+| `Vetro-kallkod/app/service/tv-settings.js`, `dashboard.js` | Read-only TV and network observations and the dashboard client of the R3 picture service |
+| `Vetro-kallkod/app/service/r4-*.js`, `resources.js` | Runtime operations, shared configuration and resource observation |
 | `tools/setup_home.py`, `config/` | Neutral settings, local wizard/validation and ignored owner config |
 | `tools/preview.py` | Separate read-only preview origin; strips TV/backend authority |
 | `map-source/`, `tools/regenerate_map.py` | Fictional model and validated owned-local model import |
@@ -34,7 +36,11 @@ Configured provider clients preserve real response semantics: unconfigured, load
 
 ## Authority and runtime
 
-The installed TV launcher reads apps through available Tizen/Vetro integration. Compatible TV-local operations use the established runtime path. A separate companion uses an explicitly paired target/fingerprint and its own session, role, CSRF, lease and operation checks. Browser metadata or a menu never grants control authority. Firmware-specific R3 picture writes also require an explicitly selected server profile and trusted verified matching device identity. Default unknown identity leaves them read-only; [DEVICE-PROFILES.md](DEVICE-PROFILES.md) defines the narrow reference and adaptation boundary. R4 metadata does not assume that reference identity.
+The installed TV launcher reads apps through available Tizen/Vetro integration. The dashboard and companion read legacy labels, network and device information through `GET /tv-settings`. They use `/corevo/r3/settings` for picture capabilities, revision-bound writes and readback. A legacy settings POST returns HTTP 409. R3 owns writes for `backlight`, `contrast`, `sharpness` and `color`, subject to the server's verified device identity and selected profile. With the public defaults, these fields are read-only. [DEVICE-PROFILES.md](DEVICE-PROFILES.md) defines the reference and adaptation boundary.
+
+Home can read settings from a compatible external `/corevo/api` runtime after an R3 read returns 404. Its external editor preserves that runtime's capability and revision format. An R3 write failure requires another read.
+
+The companion uses an explicitly paired target and fingerprint. Its operation checks include authorization, CSRF, revision and replay handling. Reservations use a separate lease flow. Public revision checks and R3 context and setting revisions each protect a different boundary.
 
 The installed launcher and configured direct public clients run on the TV. Optional backend/hub/media features need their own available host; the build computer is not an intrinsic Home dependency. HLS media availability does not prove Samsung screen capture.
 
@@ -53,5 +59,7 @@ Physical Home/standby acceptance remains unresolved for this public release. Run
 ## Local state and distribution
 
 Home selections use existing local namespaces. Personal configuration, custom local map input, server state, paired keys, signing material, hub credentials and media sources remain private/ignored. Neutral release artifacts contain the fictional model and no household source or owner connection.
+
+The Home WGT contains the launcher. The native selector, Vetro service and dashboard, and Python companion run and ship separately.
 
 See [FEATURES.md](FEATURES.md), [SECURITY.md](../SECURITY.md) and [LICENSES.md](LICENSES.md).
